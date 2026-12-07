@@ -326,7 +326,8 @@ function GiftCodeModal({ onClose, onSuccess }: { onClose: () => void, onSuccess:
 // RECHARGE (DEPOSIT) MODAL - PESAJET ONLY
 // ==========================================
 function RechargeModal({ currency, onClose, onSuccess }: any) {
-  const minDeposit = convertFromUGX(20000, currency);
+  // 👈 UPDATED MINIMUM DEPOSIT TO 500
+  const minDeposit = convertFromUGX(500, currency);
   
   const [amount, setAmount] = useState(String(minDeposit));
   const [phone, setPhone] = useState('');
@@ -356,7 +357,6 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
         body: JSON.stringify({ 
           amount: Number(amount), 
           phone, 
-          // Force pesajet method for UGX, fallback to manual for other currencies
           method: currency === 'UGX' ? 'pesajet' : 'manual' 
         }),
       });
@@ -439,7 +439,6 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
               </div>
             </div>
 
-            {/* 🚨 UGANDA PESAJET ONLY INSTRUCTIONS */}
             {currency === 'UGX' && (
               <div className="bg-[#050B14] border border-cyan-500/30 rounded-xl p-4 text-xs space-y-2 mt-4 mb-4">
                 <div className="font-bold text-cyan-400 uppercase tracking-wider mb-2">PesaJet Deposit</div>
@@ -447,7 +446,6 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
               </div>
             )}
 
-            {/* ZAMBIA / RWANDA MANUAL INSTRUCTIONS */}
             {currency !== 'UGX' && (
               <div className="bg-[#050B14] border border-blue-500/30 rounded-xl p-4 text-xs space-y-3 mb-4">
                 <div className="font-bold text-cyan-400 uppercase tracking-wider">Manual Deposit</div>
@@ -520,13 +518,16 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
 // WITHDRAW MODAL 
 // ==========================================
 function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
-  const minWithdraw = convertFromUGX(4000, currency);
+  // 👈 UPDATED MINIMUM WITHDRAWAL TO 3000
+  const minWithdraw = convertFromUGX(3000, currency);
   const [amount, setAmount] = useState(String(minWithdraw));
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState('');
+  
   const numAmount = Number(amount) || 0;
-  const fee = Math.round(numAmount * 0.16);
-  const net = Math.round(numAmount * 0.84);
+  // 13% fee
+  const fee = Math.round(numAmount * 0.13);
+  const net = Math.round(numAmount * 0.87);
 
   async function submit(e: any) {
     e.preventDefault();
@@ -535,7 +536,10 @@ function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
       const res = await fetch('/api/withdrawals/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: Number(amount) }) });
       const data = await res.json();
       if (!res.ok) setMsg(data.error);
-      else { setMsg('Withdrawal submitted! Admin will process it shortly.'); setTimeout(() => onSuccess(), 2000); }
+      else { 
+        setMsg('Withdrawal submitted! Funds will be sent to your mobile money shortly.'); 
+        setTimeout(() => onSuccess(), 2000); 
+      }
     } catch { setMsg('Something went wrong.'); } finally { setLoading(false); }
   }
 
@@ -550,20 +554,27 @@ function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
           <button onClick={onClose} className="text-zinc-500 hover:text-white transition text-2xl leading-none">×</button>
         </div>
         <form onSubmit={submit} className="space-y-4">
-          <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-3 text-[10px] text-blue-300 text-center font-medium mb-2">Manual Withdrawal. Admin will send funds to your bound account number.</div>
+          
+          <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-3 text-[10px] text-blue-300 text-center font-medium mb-2">
+            Automated Payout. Funds will be sent directly to your Mobile Money.
+          </div>
+          
           <div>
             <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Amount ({currency})</label>
             <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} min={minWithdraw} className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white font-bold focus:outline-none focus:border-cyan-500 transition" required />
             <div className="text-[10px] text-zinc-500 mt-2 font-medium">Minimum withdraw: {currency} {minWithdraw.toLocaleString()}</div>
           </div>
+          
           {numAmount > 0 && (
              <div className="bg-black/40 border border-white/5 rounded-2xl p-3 text-xs space-y-2">
                 <div className="flex justify-between text-zinc-400"><span>Request Amount</span><span className="font-semibold text-white">{currency} {numAmount.toLocaleString()}</span></div>
-                <div className="flex justify-between text-zinc-400"><span>Fee (16%)</span><span className="font-semibold text-red-400">-{currency} {fee.toLocaleString()}</span></div>
+                <div className="flex justify-between text-zinc-400"><span>Fee (13%)</span><span className="font-semibold text-red-400">-{currency} {fee.toLocaleString()}</span></div>
                 <div className="flex justify-between border-t border-white/10 pt-2 mt-2"><span className="text-white font-bold">You Receive</span><span className="font-black text-emerald-400">{currency} {net.toLocaleString()}</span></div>
              </div>
           )}
+          
           {msg && <div className="text-red-400 text-xs bg-red-500/10 p-3 rounded-lg border border-red-500/20">{msg}</div>}
+          
           <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-cyan-600 to-blue-600 text-white font-bold py-4 rounded-xl mt-4 shadow-[0_0_15px_rgba(34,211,238,0.3)] disabled:opacity-50">
             {loading ? 'Submitting...' : 'Confirm Withdrawal'}
           </button>
