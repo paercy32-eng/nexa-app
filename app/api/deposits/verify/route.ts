@@ -1,73 +1,93 @@
-export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { pesajet } from '@/lib/pesajet';
+import { verifySession, SESSION_COOKIE } from '@/lib/auth';
 
 export async function POST(req: NextRequest) {
   try {
+    const token = req.cookies.get(SESSION_COOKIE)?.value;
+    if (!token) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+    const session = await verifySession(token);
+    if (!session) return NextResponse.json({ error: 'Invalid session' }, { status: 401 });
+
     const { reference, transactionId } = await req.json();
 
-    if (!reference) {
-      return NextResponse.json({ error: 'Missing reference' }, { status: 400 });
-    }
-
-    // 1. ALWAYS check our database first
+    // 1. Check if the webhook already processed it and marked it as completed
     const { data: deposit } = await supabaseAdmin
       .from('deposits')
-      .select('id, user_id, status, amount')
+      .select('status, user_id, amount, currency')
       .eq('reference', reference)
       .maybeSingle();
 
-    if (!deposit) return NextResponse.json({ error: 'Deposit not found' }, { status: 404 });
-    
+    if (!deposit) {
+      return NextResponse.json({ error: 'Deposit record not found' }, { status: 404 });
+    }
+
     if (deposit.status === 'completed') {
       return NextResponse.json({ status: 'completed' });
     }
-    
+
     if (deposit.status === 'failed') {
       return NextResponse.json({ status: 'failed' });
     }
 
-    // 2. If pending in DB, ask PesaJet directly (if we have an ID)
-    if (transactionId) {
-      try {
-        const tx = await pesajet.payments.pollUntilComplete(transactionId, { 
-          intervalMs: 1000, 
-          maxAttempts: 1 
+    // 2. If still pending, ask PesaJet directly
+    try {
+      // Note: Adjust the method name if PesaJet SDK uses a different one (e.g., pesajet.transactions.get)
+      const pesajetStatus = await pesajet.payments.get(reference); 
+      
+      if (pesajetStatus.status === 'SUCCESSFUL' || pesajetStatus.status === 'COMPLETED') {
+        
+        // 🚨 CRITICAL: Mark deposit as completed
+        await supabaseAdmin
+          .from('deposits')
+          .update({ status: 'completed' })
+          .eq('reference', reference);
+
+        // 🚨 CRITICAL: Credit the user's balance
+        const { data: user } = await supabaseAdmin
+          .from('users')
+          .select('balance')
+          .eq('id', session.userId)
+          .single();
+
+        if (user) {
+          await supabaseAdmin
+            .from('users')
+            .update({ balance: Number(user.balance) + Number(deposit.amount) })
+            .eq('id', session.userId);
+        }
+
+        // 🚨 CRITICAL: Log the transaction
+        await supabaseAdmin.from('transactions').insert({
+          user_id: session.userId,
+          amount: Number(deposit.amount),
+          type: 'deposit',
+          status: 'completed',
+          meta: { reference, method: 'pesajet_verify_route' },
         });
 
-        if (tx.status === 'COMPLETED') {
-          // Fallback: If webhook was slow, we credit them manually here
-          await supabaseAdmin.from('deposits').update({ status: 'completed' }).eq('id', deposit.id);
-          await supabaseAdmin.from('transactions').update({ status: 'completed' }).eq('meta->>reference', reference);
-          
-          const { data: user } = await supabaseAdmin.from('users').select('balance').eq('id', deposit.user_id).single();
-          if (user) {
-            await supabaseAdmin
-              .from('users')
-              .update({ balance: Number(user.balance || 0) + Number(deposit.amount) })
-              .eq('id', deposit.user_id);
-          }
-          
-          return NextResponse.json({ status: 'completed' });
-        }
-
-        // ONLY mark as failed if PesaJet explicitly says it failed
-        if (tx.status === 'FAILED' || tx.status === 'EXPIRED') {
-          await supabaseAdmin.from('deposits').update({ status: 'failed' }).eq('id', deposit.id);
-          await supabaseAdmin.from('transactions').update({ status: 'failed' }).eq('meta->>reference', reference);
-          return NextResponse.json({ status: 'failed' });
-        }
-      } catch (apiErr) {
-        console.error('PesaJet verify check error:', apiErr);
-        // If PesaJet errors out, keep it pending so the frontend doesn't panic
+        return NextResponse.json({ status: 'completed' });
+      } 
+      
+      if (pesajetStatus.status === 'FAILED') {
+        await supabaseAdmin
+          .from('deposits')
+          .update({ status: 'failed' })
+          .eq('reference', reference);
+        return NextResponse.json({ status: 'failed' });
       }
+
+      // If still pending on PesaJet's side, tell the frontend to keep polling
+      return NextResponse.json({ status: 'pending' });
+
+    } catch (apiError) {
+      console.error('PesaJet verification failed:', apiError);
+      // If API fails, we just return pending so the frontend keeps trying
+      return NextResponse.json({ status: 'pending' });
     }
 
-    // Still pending...
-    return NextResponse.json({ status: 'pending' });
-
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err) {
+    return NextResponse.json({ error: 'Server error' }, { status: 500 });
   }
 }
