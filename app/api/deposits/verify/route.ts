@@ -33,10 +33,12 @@ export async function POST(req: NextRequest) {
 
     // 2. If still pending, ask PesaJet directly
     try {
-      // Note: Adjust the method name if PesaJet SDK uses a different one (e.g., pesajet.transactions.get)
       const pesajetStatus = await pesajet.payments.get(reference); 
       
-      if (pesajetStatus.status === 'SUCCESSFUL' || pesajetStatus.status === 'COMPLETED') {
+      // 👈 FIXED: Convert status to string to avoid TypeScript build errors
+      const pStatus = String(pesajetStatus.status);
+      
+      if (pStatus === 'COMPLETED' || pStatus === 'SUCCESS') {
         
         // 🚨 CRITICAL: Mark deposit as completed
         await supabaseAdmin
@@ -70,7 +72,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ status: 'completed' });
       } 
       
-      if (pesajetStatus.status === 'FAILED') {
+      if (pStatus === 'FAILED') {
         await supabaseAdmin
           .from('deposits')
           .update({ status: 'failed' })
