@@ -83,11 +83,11 @@ export default function HomePage() {
       <main className="min-h-screen flex flex-col items-center justify-center bg-[#0A1C3A]">
         <div className="flex flex-col items-center animate-fade-in">
           <div className="w-32 h-32 bg-white rounded-3xl flex items-center justify-center shadow-[0_0_50px_rgba(59,130,246,0.3)] mb-6 overflow-hidden p-2">
-            {/* 👈 NEW LOCAL LOGO */}
+            {/* 👈 UPDATED TO NEW LOCAL LOGO */}
             <img 
-              src="/file_0000000014148208a423cea0fa9d9804.png" 
+              src="/file_00000000aa6882088cbc2fd57db16139.png" 
               alt="Vaseline" 
-              className="w-full object-contain"
+              className="w-full h-full object-contain"
             />
           </div>
           
