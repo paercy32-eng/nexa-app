@@ -58,7 +58,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
     }
 
-    // Fetch withdrawal and user's country
     const { data: wd } = await supabaseAdmin
       .from('withdrawals')
       .select('*, users(country)')
@@ -74,12 +73,11 @@ export async function POST(req: NextRequest) {
     // APPROVE
     // ==============================
     if (action === 'approve') {
-      // 🚨 CHANGED: 13% fee (User gets 87%)
+      // 13% fee (User gets 87%)
       const userNet = Math.round(Number(wd.amount) * 0.87); 
       const reference = crypto.randomUUID();
 
       try {
-        // ROUTING: PesaJet for UG, MarzPay for others
         if (wd.gateway === 'pesajet' || userCountry === 'UG') {
            const formattedPhone = pesajet.utils.formatPhoneNumber(wd.recipient_phone);
            let provider = pesajet.utils.detectProvider(wd.recipient_phone);
@@ -92,7 +90,8 @@ export async function POST(req: NextRequest) {
              phoneNumber: formattedPhone,
              provider: provider,
              reference: reference,
-             description: `Nexa Withdrawal for ${wd.recipient_name}`,
+             // 👈 Updated Description
+             description: `Vaseline Withdrawal for ${wd.recipient_name}`,
            });
            console.log('PesaJet Payout initiated');
 
@@ -101,7 +100,7 @@ export async function POST(req: NextRequest) {
            const marzpayKey = process.env.MARZPAY_API_KEY;
            const marzpaySecret = process.env.MARZPAY_API_SECRET;
            const marzpayBaseUrl = 'https://wallet.wearemarz.com/api/v1';
-           const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://nexa-app-flame.vercel.app';
+           const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://vaseline.aurua.shop';
 
            if (!marzpayKey || !marzpaySecret) {
              throw new Error('MarzPay API credentials are missing.');
@@ -124,7 +123,8 @@ export async function POST(req: NextRequest) {
                phone_number: formattedPhone,
                reference: reference,
                country: userCountry, 
-               description: `Nexa Withdrawal for ${wd.recipient_name}`,
+               // 👈 Updated Description
+               description: `Vaseline Withdrawal for ${wd.recipient_name}`,
                callback_url: `${appUrl}/api/webhooks/marzpay`,
                metadata: [{ withdrawalId: wd.id }]
              }),
@@ -140,7 +140,6 @@ export async function POST(req: NextRequest) {
            console.log('MarzPay Payout initiated:', marzpayData);
         }
 
-        // If API call is successful, mark as completed
         await supabaseAdmin.from('withdrawals').update({ status: 'completed' }).eq('id', withdrawalId);
         await supabaseAdmin.from('transactions').update({ status: 'completed', type: 'withdrawal' }).eq('meta->>withdrawal_id', withdrawalId);
 
@@ -149,7 +148,6 @@ export async function POST(req: NextRequest) {
       } catch (apiError: any) {
         console.error('Payout error:', apiError);
         
-        // If payout fails, mark as failed and REFUND the user
         await supabaseAdmin.from('withdrawals').update({ status: 'failed' }).eq('id', withdrawalId);
         
         const { data: user } = await supabaseAdmin.from('users').select('balance').eq('id', wd.user_id).maybeSingle();
@@ -180,4 +178,4 @@ export async function POST(req: NextRequest) {
     console.error('Admin withdrawal action error:', err);
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
   }
-      }
+}
