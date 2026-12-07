@@ -106,8 +106,13 @@ export default function ProfilePage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-8 px-1">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-900 border border-blue-500/30 rounded-xl shadow-[0_0_15px_rgba(37,99,235,0.5)] flex items-center justify-center">
-            <span className="text-white font-black text-xl">V</span>
+          {/* 👈 UPDATED TO NEW LOCAL LOGO */}
+          <div className="w-10 h-10 bg-white border border-blue-500/30 rounded-xl shadow-[0_0_15px_rgba(37,99,235,0.5)] flex items-center justify-center overflow-hidden p-1">
+            <img 
+              src="/file_00000000aa6882088cbc2fd57db16139.png" 
+              alt="Vaseline Logo" 
+              className="w-full h-full object-contain"
+            />
           </div>
           <div>
             <h1 className="text-xl font-black text-white leading-tight tracking-widest uppercase">VASELINE</h1>
@@ -326,8 +331,8 @@ function GiftCodeModal({ onClose, onSuccess }: { onClose: () => void, onSuccess:
 // RECHARGE (DEPOSIT) MODAL - PESAJET ONLY
 // ==========================================
 function RechargeModal({ currency, onClose, onSuccess }: any) {
-  // 👈 UPDATED MINIMUM DEPOSIT TO 500
-  const minDeposit = convertFromUGX(500, currency);
+  // 👈 UPDATED MINIMUM DEPOSIT TO 5000
+  const minDeposit = convertFromUGX(5000, currency);
   
   const [amount, setAmount] = useState(String(minDeposit));
   const [phone, setPhone] = useState('');
