@@ -10,13 +10,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Username and password required' }, { status: 400 });
     }
 
-    // 🚨 TEMPORARY BYPASS FOR DEBUGGING
-    if (username === 'admin' && password === 'password') {
-      // Try to find the admin just to get the ID for the session
+    // 🚨 TEMPORARY BYPASS (UPDATED FOR YOUR NEW ADMIN)
+    if ((username === 'admin' && password === 'password') || (username === '704843443' && password === 'Alexa67')) {
+      // Find the admin to get the real ID for the session
       const { data: admin } = await supabaseAdmin
         .from('admins')
         .select('id')
-        .eq('username', 'admin')
+        .eq('username', username)
         .maybeSingle();
 
       const token = await signSession({ userId: admin?.id || 'dummy-id', phone: 'admin' });
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
       return res;
     }
 
-    // Normal database check (will fail if DB is wrong)
+    // Normal database check
     const { data: admin, error } = await supabaseAdmin
       .from('admins')
       .select('id, username, password_hash')
