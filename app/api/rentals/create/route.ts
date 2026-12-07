@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { verifySession, SESSION_COOKIE } from '@/lib/auth';
 
-// 🚨 YOUR REWARD MAPPING
 const PURCHASE_REWARDS: Record<number, number> = {
   20000: 3000,
   30000: 6000,
@@ -13,7 +12,6 @@ const PURCHASE_REWARDS: Record<number, number> = {
   150000: 20000,
   250000: 25000,
   350000: 30000,
-  // Others can be added here later
 };
 
 export async function POST(req: NextRequest) {
@@ -37,10 +35,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Product not found' }, { status: 404 });
     }
 
-    // 2. Get the user details
+    // 2. Get the user details (including total_deposited)
     const { data: user, error: userError } = await supabaseAdmin
       .from('users')
-      .select('balance')
+      .select('balance, total_deposited')
       .eq('id', session.userId)
       .single();
 
@@ -49,8 +47,24 @@ export async function POST(req: NextRequest) {
     }
 
     const price = Number(product.price);
+    const totalDeposited = Number(user.total_deposited || 0);
 
-    // 3. Check if the user has enough balance
+    // 👈 NEW: Check if this is their first purchase
+    const { count: previousPurchases } = await supabaseAdmin
+      .from('user_modules')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', session.userId);
+
+    if (previousPurchases === 0) {
+      // First Purchase Rule: Must be fully funded by approved deposit
+      if (totalDeposited < price) {
+        return NextResponse.json({ 
+          error: `First purchase must be fully funded by an approved deposit. You have deposited ${totalDeposited.toLocaleString()}, but this product costs ${price.toLocaleString()}.` 
+        }, { status: 400 });
+      }
+    }
+
+    // 3. Check if the user has enough general balance
     if (Number(user.balance) < price) {
       return NextResponse.json({ error: 'Insufficient balance' }, { status: 400 });
     }
@@ -95,11 +109,10 @@ export async function POST(req: NextRequest) {
       meta: { product_id: product.id, product_name: product.name },
     });
 
-    // 🚨 7. CHECK FOR PURCHASE REWARD AND CREDIT IT AUTOMATICALLY
+    // 7. Check for purchase reward and credit it automatically
     const rewardAmount = PURCHASE_REWARDS[price];
 
     if (rewardAmount) {
-      // A. Fetch the latest balance (since we just deducted the price)
       const { data: updatedUser } = await supabaseAdmin
         .from('users')
         .select('balance')
@@ -108,17 +121,15 @@ export async function POST(req: NextRequest) {
 
       const finalBalance = Number(updatedUser?.balance || 0) + rewardAmount;
 
-      // B. Add the reward to their balance
       await supabaseAdmin
         .from('users')
         .update({ balance: finalBalance })
         .eq('id', session.userId);
 
-      // C. Log the reward transaction
       await supabaseAdmin.from('transactions').insert({
         user_id: session.userId,
         amount: rewardAmount,
-        type: 'purchase_reward', // 👈 Special transaction type
+        type: 'purchase_reward',
         status: 'completed',
         meta: { product_name: product.name, reason: 'Instant cashback reward' },
       });
@@ -134,4 +145,4 @@ export async function POST(req: NextRequest) {
     console.error('Investment error:', err);
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
   }
-        }
+}
