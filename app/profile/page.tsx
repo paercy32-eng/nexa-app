@@ -10,7 +10,6 @@ type Me = {
   total_deposited?: number; total_withdrawn?: number; bound_phone?: string; bound_name?: string;
 };
 
-// 👈 UPDATED LINKS
 const CS_TELEGRAM_LINK = 'https://t.me/cnsko09'; 
 const TG_CHANNEL_LINK = 'https://t.me/+KyQ3Jwjh2aw1NWE0';
 
@@ -156,7 +155,6 @@ export default function ProfilePage() {
           <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider group-hover:text-cyan-400 transition">Withdraw</span>
         </button>
         
-        {/* 👈 UPDATED CUSTOMER SERVICE LINK */}
         <a href={CS_TELEGRAM_LINK} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-2 group">
           <div className="w-14 h-14 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:bg-cyan-500/20 group-active:scale-95 transition shadow-[0_0_15px_rgba(34,211,238,0.1)]">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
@@ -164,7 +162,6 @@ export default function ProfilePage() {
           <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider group-hover:text-cyan-400 transition">Service</span>
         </a>
         
-        {/* 👈 UPDATED TELEGRAM CHANNEL LINK & ICON */}
         <a href={TG_CHANNEL_LINK} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-2 group">
           <div className="w-14 h-14 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 group-hover:bg-blue-500/20 group-active:scale-95 transition shadow-[0_0_15px_rgba(59,130,246,0.1)]">
             <svg viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
@@ -326,20 +323,17 @@ function GiftCodeModal({ onClose, onSuccess }: { onClose: () => void, onSuccess:
 }
 
 // ==========================================
-// RECHARGE (DEPOSIT) MODAL - CLEAN BANK A/B
+// RECHARGE (DEPOSIT) MODAL - PESAJET ONLY
 // ==========================================
 function RechargeModal({ currency, onClose, onSuccess }: any) {
   const minDeposit = convertFromUGX(20000, currency);
   
-  const [method, setMethod] = useState<'manual' | 'pesajet' | null>(null);
-  const [network, setNetwork] = useState<'MTN' | 'Airtel' | null>(null);
-  
   const [amount, setAmount] = useState(String(minDeposit));
   const [phone, setPhone] = useState('');
-  const [manualTxId, setManualTxId] = useState('');
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState('');
   
+  // PesaJet States
   const [sent, setSent] = useState(false);
   const [reference, setReference] = useState('');
   const [txId, setTxId] = useState('');
@@ -353,12 +347,6 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
 
   async function submit(e: any) {
     e.preventDefault();
-    
-    if (method === 'manual' && !manualTxId) { 
-      setMsg('Please enter the Transaction ID from your mobile money.'); 
-      return; 
-    }
-
     setLoading(true); 
     setMsg('');
     try {
@@ -368,8 +356,8 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
         body: JSON.stringify({ 
           amount: Number(amount), 
           phone, 
-          transactionId: method === 'manual' ? manualTxId : undefined,
-          method: method 
+          // Force pesajet method for UGX, fallback to manual for other currencies
+          method: currency === 'UGX' ? 'pesajet' : 'manual' 
         }),
       });
       const data = await res.json();
@@ -377,13 +365,13 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
       if (!res.ok) { 
         setMsg(data.error); 
       } else {
-        if (method === 'manual') {
-          setSent(true);
-        } else {
+        if (currency === 'UGX') {
           setReference(data.reference);
           setTxId(data.transactionId);
           setSent(true);
           startPolling(data.reference, data.transactionId);
+        } else {
+          setSent(true);
         }
       }
     } catch { 
@@ -451,68 +439,15 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
               </div>
             </div>
 
+            {/* 🚨 UGANDA PESAJET ONLY INSTRUCTIONS */}
             {currency === 'UGX' && (
-              <>
-                {!method ? (
-                  <div>
-                    <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider mt-4">Select Deposit Method</label>
-                    <div className="grid grid-cols-2 gap-3">
-                      <button type="button" onClick={() => setMethod('manual')} className="bg-blue-500/10 border border-blue-500/30 hover:bg-blue-500/20 text-blue-400 font-bold py-4 rounded-xl transition flex items-center justify-center">
-                        <span className="text-sm">Bank A</span>
-                      </button>
-                      <button type="button" onClick={() => setMethod('pesajet')} className="bg-cyan-500/10 border border-cyan-500/30 hover:bg-cyan-500/20 text-cyan-400 font-bold py-4 rounded-xl transition flex items-center justify-center">
-                        <span className="text-sm">Bank B</span>
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="animate-fade-in mt-4">
-                    <div className="flex justify-between items-center mb-3">
-                      <div className="font-bold text-cyan-400 uppercase tracking-wider text-xs">
-                        {method === 'manual' ? 'Bank A Instructions' : 'Bank B Instructions'}
-                      </div>
-                      <button type="button" onClick={() => { setMethod(null); setNetwork(null); }} className="text-zinc-400 text-[10px] hover:text-white uppercase underline">Change</button>
-                    </div>
-
-                    {method === 'manual' && (
-                      <div className="bg-[#050B14] border border-blue-500/30 rounded-xl p-4 text-xs space-y-3 mb-4">
-                        {!network ? (
-                          <div className="grid grid-cols-2 gap-2">
-                            <button type="button" onClick={() => setNetwork('MTN')} className="bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 font-bold py-2 rounded-lg">MTN</button>
-                            <button type="button" onClick={() => setNetwork('Airtel')} className="bg-red-500/20 text-red-400 border border-red-500/30 font-bold py-2 rounded-lg">Airtel</button>
-                          </div>
-                        ) : (
-                          <div className="space-y-2">
-                            {network === 'MTN' ? (
-                              <>
-                                <div className="text-zinc-300">1. Dial <strong className="text-white select-all">*165*3#</strong></div>
-                                <div className="text-zinc-300">2. Merchant Code: <strong className="text-white select-all text-lg">44867602</strong></div>
-                                <div className="text-zinc-300">3. Name: <strong className="text-white">Nabirye Flavia</strong></div>
-                              </>
-                            ) : (
-                              <>
-                                <div className="text-zinc-300">1. Dial <strong className="text-white select-all">*185*9#</strong></div>
-                                <div className="text-zinc-300">2. Merchant Code: <strong className="text-white select-all text-lg">7182484</strong></div>
-                                <div className="text-zinc-300">3. Name: <strong className="text-white">Essentials limited</strong></div>
-                              </>
-                            )}
-                            <button type="button" onClick={() => setNetwork(null)} className="text-cyan-400 text-[10px] underline mt-1">Switch Network</button>
-                          </div>
-                        )}
-                        <div className="text-zinc-400 text-[10px] mt-2 pt-2 border-t border-white/10">Enter the Transaction ID from your SMS receipt below.</div>
-                      </div>
-                    )}
-
-                    {method === 'pesajet' && (
-                      <div className="bg-[#050B14] border border-cyan-500/30 rounded-xl p-4 text-xs space-y-2 mb-4">
-                        <div className="text-zinc-300">A prompt will be sent to your phone to enter your PIN.</div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </>
+              <div className="bg-[#050B14] border border-cyan-500/30 rounded-xl p-4 text-xs space-y-2 mt-4 mb-4">
+                <div className="font-bold text-cyan-400 uppercase tracking-wider mb-2">PesaJet Deposit</div>
+                <div className="text-zinc-300">A prompt will be sent to your phone to enter your Mobile Money PIN.</div>
+              </div>
             )}
 
+            {/* ZAMBIA / RWANDA MANUAL INSTRUCTIONS */}
             {currency !== 'UGX' && (
               <div className="bg-[#050B14] border border-blue-500/30 rounded-xl p-4 text-xs space-y-3 mb-4">
                 <div className="font-bold text-cyan-400 uppercase tracking-wider">Manual Deposit</div>
@@ -532,51 +467,44 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
               </div>
             )}
 
-            {(currency !== 'UGX' || (method === 'manual' && network) || method === 'pesajet') && (
-              <div className="animate-fade-in space-y-4">
-                <div>
-                  <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Phone Number Used</label>
-                  <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white focus:outline-none focus:border-blue-500 transition" required />
-                </div>
-
-                {method === 'manual' && (
-                  <div>
-                    <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Transaction ID</label>
-                    <input type="text" value={manualTxId} onChange={(e) => setManualTxId(e.target.value)} placeholder="e.g. TX123456789" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white focus:outline-none focus:border-blue-500 transition" required />
-                  </div>
-                )}
-
-                {msg && <div className="text-red-400 text-xs bg-red-500/10 p-3 rounded-lg border border-red-500/20">{msg}</div>}
-                
-                <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-blue-600 to-blue-800 text-white font-bold py-4 rounded-xl mt-4 shadow-[0_0_15px_rgba(37,99,235,0.3)] disabled:opacity-50">
-                  {loading ? 'Sending Request...' : method === 'manual' ? 'Submit Deposit' : 'Deposit Now'}
-                </button>
+            <div className="animate-fade-in space-y-4">
+              <div>
+                <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Phone Number Used</label>
+                <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white focus:outline-none focus:border-blue-500 transition" required />
               </div>
-            )}
+
+              {msg && <div className="text-red-400 text-xs bg-red-500/10 p-3 rounded-lg border border-red-500/20">{msg}</div>}
+              
+              <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-blue-600 to-blue-800 text-white font-bold py-4 rounded-xl mt-4 shadow-[0_0_15px_rgba(37,99,235,0.3)] disabled:opacity-50">
+                {loading ? 'Sending Request...' : 'Deposit Now'}
+              </button>
+            </div>
           </form>
         ) : (
           <div className="text-center py-8">
             <div className="w-16 h-16 bg-blue-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
-              {method === 'manual' ? (
-                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-blue-400"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-              ) : (
+              {currency === 'UGX' ? (
                 <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-blue-400"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              ) : (
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-blue-400"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
               )}
             </div>
             <div className="text-lg font-bold text-white mb-2">
-              {method === 'manual' ? 'Deposit Submitted!' : 'Check your phone'}
+              {currency === 'UGX' ? 'Check your phone' : 'Deposit Submitted!'}
             </div>
             <div className="text-sm text-zinc-400 mb-4">
-              {method === 'manual' ? 'Admin will verify your Transaction ID and credit your account shortly.' : 'Enter your PIN to complete the deposit.'}
+              {currency === 'UGX' 
+                ? 'Enter your PIN to complete the deposit.' 
+                : 'Admin will verify your transaction and credit your account shortly.'}
             </div>
             
-            {method === 'pesajet' && (
+            {currency === 'UGX' && (
               <div className="text-xs text-cyan-400 font-bold animate-pulse">
                 Verifying payment... ({120 - pollCount * 3}s)
               </div>
             )}
 
-            {method === 'manual' && (
+            {currency !== 'UGX' && (
                <button onClick={onClose} className="mt-6 w-full border border-white/10 text-zinc-300 font-bold py-4 rounded-xl hover:bg-white/5 transition">
                  Close
                </button>
