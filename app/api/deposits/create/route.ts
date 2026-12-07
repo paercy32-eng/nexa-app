@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
 
     const reference = 'TX' + Date.now().toString().slice(-8);
 
-    // 🚨 ROUTE A: MANUAL DEPOSIT (Merchant / Direct Transfer)
+    // 🚨 ROUTE A: MANUAL DEPOSIT
     if (method === 'manual' || userCountry === 'ZM' || userCountry === 'RW') {
       if (!transactionId) {
         return NextResponse.json({ error: 'Transaction ID is required for manual deposits.' }, { status: 400 });
@@ -127,7 +127,7 @@ export async function POST(req: NextRequest) {
           phoneNumber: formattedPhone,
           provider: provider,
           reference: reference,
-          description: `Cadbury Deposit`
+          description: `Vaseline Deposit` // 👈 Changed from Cadbury
         };
 
         const response = await fetch('https://payments.pesajet.com/api/v1/payments', {
@@ -165,7 +165,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ error: 'Unsupported method or country' }, { status: 400 });
   } catch (err: any) {
-    console.error(err);
-    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+    // 👈 Changed to show the exact error instead of hiding it
+    console.error("Deposit Error:", err);
+    return NextResponse.json({ error: err.message || 'Server error' }, { status: 500 });
   }
-    }
+}
