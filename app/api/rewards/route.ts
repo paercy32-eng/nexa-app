@@ -5,7 +5,6 @@ import { verifySession, SESSION_COOKIE } from '@/lib/auth';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-// 👈 UPDATED TO MATCH THE 6 FRONTEND MILESTONES
 const REWARD_TIERS = [
   { target: 300000, reward: 10000 },
   { target: 1000000, reward: 35000 },
@@ -24,37 +23,30 @@ export async function GET(req: NextRequest) {
 
     const userId = session.userId;
 
-    // 1. Call the database function
     const { data: rawData, error: teamError } = await supabaseAdmin.rpc('get_team_details', { root_id: userId });
-
     if (teamError) throw teamError;
 
-    // Parse data safely
     const teamData = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
 
-    // 2. Extract counts
     const l1Count = teamData.l1_count || 0;
     const l2Count = teamData.l2_count || 0;
     const l3Count = teamData.l3_count || 0;
     const teamSize = teamData.team_size || 0;
     const allIds = teamData.all_ids || [];
 
-    // 3. Calculate Team Investment
     let teamInvestment = 0;
     if (allIds.length > 0) {
-      // 👈 CHANGED TO 'rentals' TABLE (Based on your database setup)
-      // Assuming your rentals table has a price_paid column. If it uses product_id, we'd need a join.
-      const { data: rentals } = await supabaseAdmin
-        .from('rentals')
+      // 👈 CHANGED BACK TO 'user_modules'
+      const { data: modules } = await supabaseAdmin
+        .from('user_modules')
         .select('price_paid')
         .in('user_id', allIds);
 
-      if (rentals) {
-        teamInvestment = rentals.reduce((sum, r) => sum + Number(r.price_paid || 0), 0);
+      if (modules) {
+        teamInvestment = modules.reduce((sum, m) => sum + Number(m.price_paid || 0), 0);
       }
     }
 
-    // 4. Check claimed tiers
     const { data: existingRewards } = await supabaseAdmin
       .from('transactions')
       .select('meta')
@@ -71,17 +63,8 @@ export async function GET(req: NextRequest) {
     }));
 
     return NextResponse.json(
-      { 
-        teamInvestment, 
-        teamSize, 
-        l1Count, 
-        l2Count, 
-        l3Count, 
-        tiers
-      },
-      { headers: { 
-        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0' 
-      } }
+      { teamInvestment, teamSize, l1Count, l2Count, l3Count, tiers },
+      { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (err: any) {
     console.error('Rewards API error:', err);
@@ -89,7 +72,6 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// 👈 NEW POST ROUTE: Handles claiming the reward when the user clicks the button
 export async function POST(req: NextRequest) {
   try {
     const token = req.cookies.get(SESSION_COOKIE)?.value;
@@ -103,22 +85,22 @@ export async function POST(req: NextRequest) {
     const tier = REWARD_TIERS.find(t => t.target === tier_target);
     if (!tier) return NextResponse.json({ error: 'Invalid tier' }, { status: 400 });
 
-    // 1. Recalculate team investment to prevent cheating
+    // Recalculate to prevent cheating
     const { data: rawData } = await supabaseAdmin.rpc('get_team_details', { root_id: userId });
     const teamData = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
     const allIds = teamData?.all_ids || [];
     
     let teamInvestment = 0;
     if (allIds.length > 0) {
-      const { data: rentals } = await supabaseAdmin.from('rentals').select('price_paid').in('user_id', allIds);
-      if (rentals) teamInvestment = rentals.reduce((sum, r) => sum + Number(r.price_paid || 0), 0);
+      // 👈 CHANGED BACK TO 'user_modules'
+      const { data: modules } = await supabaseAdmin.from('user_modules').select('price_paid').in('user_id', allIds);
+      if (modules) teamInvestment = modules.reduce((sum, m) => sum + Number(m.price_paid || 0), 0);
     }
 
     if (teamInvestment < tier.target) {
       return NextResponse.json({ error: 'Team investment target not met.' }, { status: 400 });
     }
 
-    // 2. Check if already claimed
     const { data: existing } = await supabaseAdmin
       .from('transactions')
       .select('id')
@@ -131,8 +113,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Reward already claimed.' }, { status: 400 });
     }
 
-    // 3. Give the reward
-    // Add transaction record
     await supabaseAdmin.from('transactions').insert({
       user_id: userId,
       type: 'team_reward',
@@ -141,7 +121,6 @@ export async function POST(req: NextRequest) {
       meta: { tier_target: tier.target, reason: `Team Milestone: ${tier.target}` },
     });
 
-    // Update user balance
     const { data: user } = await supabaseAdmin.from('users').select('balance').eq('id', userId).single();
     const newBalance = Number(user?.balance || 0) + tier.reward;
     await supabaseAdmin.from('users').update({ balance: newBalance }).eq('id', userId);
