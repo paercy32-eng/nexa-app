@@ -5,8 +5,8 @@ import { convertFromUGX } from '@/lib/currency';
 
 function generateReferralCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  // 👈 CHANGED FROM NEXA- TO CADB-
-  let code = 'CADB-'; 
+  // 👈 CHANGED TO VASL- FOR VASELINE
+  let code = 'VASL-'; 
   for (let i = 0; i < 5; i++) {
     code += chars.charAt(Math.floor(Math.random() * chars.length));
   }
@@ -72,8 +72,10 @@ export async function POST(req: NextRequest) {
       .select('id, name, phone, referral_code, currency')
       .single();
 
+    // 👈 UPDATED ERROR HANDLING TO SHOW EXACT ERROR
     if (insertErr || !newUser) {
-      return NextResponse.json({ error: 'Failed to create account.' }, { status: 500 });
+      console.error("DATABASE INSERT ERROR:", insertErr);
+      return NextResponse.json({ error: insertErr?.message || 'Failed to create account.' }, { status: 500 });
     }
 
     await supabaseAdmin.from('transactions').insert({
