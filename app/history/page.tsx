@@ -59,31 +59,35 @@ export default function HistoryPage() {
       withdrawal: 'Withdrawal',
       withdrawal_request: 'Withdrawal Request',
       withdrawal_refund: 'Withdrawal Refund',
-      daily_earning: 'Daily Earning', // 👈 Added this
+      daily_earning: 'Daily Earning',
       rental_earning: 'Daily Earning',
-      investment: 'Investment',       // 👈 Added this
+      investment: 'Investment',
       rental: 'Investment',
+      gift_code: 'Gift Code', // 👈 Added exact match
       giftcard: 'Gift Card',
+      referral_commission: 'Referral Commission', // 👈 Added exact match
       referral: 'Referral Bonus',
       team_reward: 'Team Reward',
       admin_grant: 'Admin Grant',
       spin_win: 'Spin & Win',
-      purchase_reward: 'Purchase Reward', // 👈 Added this
+      purchase_reward: 'Purchase Reward',
     };
     return map[type] || type.replace(/_/g, ' ');
   }
 
   function isCredit(type: string): boolean {
-    // 👈 Added 'daily_earning' and 'purchase_reward' so they show as green +
+    // 👈 Added 'referral_commission' and 'gift_code'
     return [
       'deposit', 
       'welcome_bonus', 
       'welcome', 
       'daily_checkin', 
+      'gift_code',
       'giftcard', 
+      'referral_commission',
       'referral', 
       'team_reward', 
-      'daily_earning',      // <-- The fix!
+      'daily_earning',
       'rental_earning', 
       'withdrawal_refund', 
       'spin_win',
@@ -99,10 +103,12 @@ export default function HistoryPage() {
       'daily_checkin', 
       'welcome_bonus', 
       'welcome', 
+      'gift_code',
       'giftcard', 
+      'referral_commission',
       'referral', 
       'team_reward', 
-      'daily_earning',      // <-- Added here too
+      'daily_earning',
       'rental_earning', 
       'spin_win',
       'purchase_reward'
