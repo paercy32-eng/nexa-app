@@ -6,7 +6,6 @@ import { verifySession } from '@/lib/auth';
 
 function generateCode() {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-  // 👈 Changed to VASL-
   let result = 'VASL-';
   for (let i = 0; i < 5; i++) {
     result += chars.charAt(Math.floor(Math.random() * chars.length));
@@ -25,12 +24,16 @@ export async function POST(req: NextRequest) {
     const { maxUses } = await req.json();
     const codeMaxUses = Number(maxUses) || 10;
 
+    // 👈 Calculate expiration time: Current time + 5 minutes
+    const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+
     const newCode = {
       code: generateCode(),
-      amount: 0, // Amount is handled randomly on redemption
+      amount: 0, 
       max_uses: codeMaxUses,
       times_used: 0,
-      is_used: false
+      is_used: false,
+      expires_at: expiresAt // 👈 Save it to the database
     };
 
     const { data, error } = await supabaseAdmin
