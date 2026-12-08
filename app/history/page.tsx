@@ -44,7 +44,7 @@ export default function HistoryPage() {
         console.error(err);
         setError(err.message || 'Could not load history. Please try again.');
       } finally {
-        setLoading(false); // 🚨 ALWAYS stop spinning
+        setLoading(false); 
       }
     }
     load();
@@ -59,26 +59,54 @@ export default function HistoryPage() {
       withdrawal: 'Withdrawal',
       withdrawal_request: 'Withdrawal Request',
       withdrawal_refund: 'Withdrawal Refund',
+      daily_earning: 'Daily Earning', // 👈 Added this
       rental_earning: 'Daily Earning',
+      investment: 'Investment',       // 👈 Added this
       rental: 'Investment',
       giftcard: 'Gift Card',
       referral: 'Referral Bonus',
-      reward: 'Team Reward',
-      admin_grant: 'Admin Grant',
       team_reward: 'Team Reward',
+      admin_grant: 'Admin Grant',
       spin_win: 'Spin & Win',
+      purchase_reward: 'Purchase Reward', // 👈 Added this
     };
     return map[type] || type.replace(/_/g, ' ');
   }
 
   function isCredit(type: string): boolean {
-    return ['deposit', 'welcome_bonus', 'welcome', 'daily_checkin', 'giftcard', 'referral', 'reward', 'team_reward', 'rental_earning', 'withdrawal_refund', 'spin_win'].includes(type);
+    // 👈 Added 'daily_earning' and 'purchase_reward' so they show as green +
+    return [
+      'deposit', 
+      'welcome_bonus', 
+      'welcome', 
+      'daily_checkin', 
+      'giftcard', 
+      'referral', 
+      'team_reward', 
+      'daily_earning',      // <-- The fix!
+      'rental_earning', 
+      'withdrawal_refund', 
+      'spin_win',
+      'purchase_reward',
+      'admin_grant'
+    ].includes(type);
   }
 
   function matchesFilter(t: Transaction): boolean {
     if (filter === 'all') return true;
     if (filter === 'deposits') return t.type === 'deposit';
-    if (filter === 'income') return ['daily_checkin', 'welcome_bonus', 'welcome', 'giftcard', 'referral', 'reward', 'team_reward', 'rental_earning', 'spin_win'].includes(t.type);
+    if (filter === 'income') return [
+      'daily_checkin', 
+      'welcome_bonus', 
+      'welcome', 
+      'giftcard', 
+      'referral', 
+      'team_reward', 
+      'daily_earning',      // <-- Added here too
+      'rental_earning', 
+      'spin_win',
+      'purchase_reward'
+    ].includes(t.type);
     if (filter === 'withdrawals') return t.type.startsWith('withdrawal');
     return true;
   }
@@ -87,14 +115,14 @@ export default function HistoryPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#0a0a0f]">
-        <div className="w-8 h-8 rounded-full border-2 border-violet-500 border-t-transparent animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[#050B14]">
+        <div className="w-8 h-8 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
       </div>
     );
   }
 
   return (
-    <main className="min-h-screen px-4 py-6 animate-fade-in pb-24 bg-[#0a0a0f] text-zinc-100 selection:bg-violet-500/30">
+    <main className="min-h-screen px-4 py-6 animate-fade-in pb-24 bg-[#050B14] text-zinc-100 selection:bg-blue-500/30">
       
       {/* Header */}
       <div className="flex items-center gap-3 mb-6 px-1">
@@ -107,14 +135,14 @@ export default function HistoryPage() {
           <div className="text-red-400 bg-red-500/10 p-4 rounded-xl border border-red-500/20 mb-4 max-w-sm mx-auto text-sm">
             {error}
           </div>
-          <button onClick={() => window.location.reload()} className="text-violet-400 text-xs font-bold underline">
+          <button onClick={() => window.location.reload()} className="text-cyan-400 text-xs font-bold underline">
             Try Again
           </button>
         </div>
       ) : (
         <>
           {/* Filters */}
-          <div className="flex bg-[#12121a] p-1.5 rounded-2xl border border-white/5 mb-6">
+          <div className="flex bg-[#0A1C3A] p-1.5 rounded-2xl border border-blue-500/20 mb-6">
             {([
               { k: 'all', label: 'All' },
               { k: 'deposits', label: 'Deposits' },
@@ -126,7 +154,7 @@ export default function HistoryPage() {
                 onClick={() => setFilter(f.k as Filter)}
                 className={`flex-1 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-wider transition ${
                   filter === f.k
-                    ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-[0_0_15px_rgba(139,92,246,0.3)]'
+                    ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_0_15px_rgba(34,211,238,0.3)]'
                     : 'text-zinc-500 hover:text-zinc-300'
                 }`}
               >
@@ -160,13 +188,13 @@ export default function HistoryPage() {
                 return (
                   <div
                     key={t.id}
-                    className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-4 flex items-center gap-4 shadow-lg group hover:bg-white/10 transition"
+                    className="bg-[#0A1C3A] border border-blue-500/20 rounded-2xl p-4 flex items-center gap-4 shadow-lg group hover:border-cyan-500/30 transition"
                   >
                     {/* Icon */}
                     <div className={`w-10 h-10 rounded-xl border flex items-center justify-center font-bold text-lg ${
                       credit 
                         ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20 shadow-[0_0_10px_rgba(34,211,238,0.1)]' 
-                        : 'bg-fuchsia-500/10 text-fuchsia-400 border-fuchsia-500/20 shadow-[0_0_10px_rgba(217,70,239,0.1)]'
+                        : 'bg-red-500/10 text-red-400 border-red-500/20 shadow-[0_0_10px_rgba(239,68,68,0.1)]'
                     }`}>
                       {credit ? '↓' : '↑'}
                     </div>
@@ -185,7 +213,7 @@ export default function HistoryPage() {
                     
                     {/* Amount & Status */}
                     <div className="text-right">
-                      <div className={`text-sm font-black tracking-wider ${credit ? 'text-cyan-400' : 'text-fuchsia-400'}`}>
+                      <div className={`text-sm font-black tracking-wider ${credit ? 'text-cyan-400' : 'text-red-400'}`}>
                         {credit ? '+' : '−'}{Number(t.amount).toLocaleString()}
                       </div>
                       <div className={`text-[9px] font-bold uppercase mt-1 tracking-wider ${
@@ -205,4 +233,4 @@ export default function HistoryPage() {
       )}
     </main>
   );
-                    }
+}
