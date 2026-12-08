@@ -23,6 +23,7 @@ export async function GET(req: NextRequest) {
 
     const userId = session.userId;
 
+    // 1. Call the database function for team details
     const { data: rawData, error: teamError } = await supabaseAdmin.rpc('get_team_details', { root_id: userId });
     if (teamError) throw teamError;
 
@@ -34,9 +35,9 @@ export async function GET(req: NextRequest) {
     const teamSize = teamData.team_size || 0;
     const allIds = teamData.all_ids || [];
 
+    // 2. Calculate Team Investment
     let teamInvestment = 0;
     if (allIds.length > 0) {
-      // 👈 CHANGED BACK TO 'user_modules'
       const { data: modules } = await supabaseAdmin
         .from('user_modules')
         .select('price_paid')
@@ -47,6 +48,16 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // 👈 3. NEW: Calculate Total Referral Commission Earned
+    const { data: referralTxs } = await supabaseAdmin
+      .from('transactions')
+      .select('amount')
+      .eq('user_id', userId)
+      .eq('type', 'referral_commission');
+
+    const totalCommission = (referralTxs ?? []).reduce((sum, tx) => sum + Number(tx.amount), 0);
+
+    // 4. Check claimed tiers
     const { data: existingRewards } = await supabaseAdmin
       .from('transactions')
       .select('meta')
@@ -63,8 +74,18 @@ export async function GET(req: NextRequest) {
     }));
 
     return NextResponse.json(
-      { teamInvestment, teamSize, l1Count, l2Count, l3Count, tiers },
-      { headers: { 'Cache-Control': 'no-store' } }
+      { 
+        teamInvestment, 
+        teamSize, 
+        l1Count, 
+        l2Count, 
+        l3Count, 
+        tiers,
+        totalCommission // 👈 Send this to the frontend
+      },
+      { headers: { 
+        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0' 
+      } }
     );
   } catch (err: any) {
     console.error('Rewards API error:', err);
@@ -85,14 +106,12 @@ export async function POST(req: NextRequest) {
     const tier = REWARD_TIERS.find(t => t.target === tier_target);
     if (!tier) return NextResponse.json({ error: 'Invalid tier' }, { status: 400 });
 
-    // Recalculate to prevent cheating
     const { data: rawData } = await supabaseAdmin.rpc('get_team_details', { root_id: userId });
     const teamData = typeof rawData === 'string' ? JSON.parse(rawData) : rawData;
     const allIds = teamData?.all_ids || [];
     
     let teamInvestment = 0;
     if (allIds.length > 0) {
-      // 👈 CHANGED BACK TO 'user_modules'
       const { data: modules } = await supabaseAdmin.from('user_modules').select('price_paid').in('user_id', allIds);
       if (modules) teamInvestment = modules.reduce((sum, m) => sum + Number(m.price_paid || 0), 0);
     }
