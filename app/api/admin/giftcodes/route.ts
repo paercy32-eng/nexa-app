@@ -6,7 +6,8 @@ import { verifySession } from '@/lib/auth';
 
 function generateCode() {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-  let result = 'CADB-';
+  // 👈 Changed to VASL-
+  let result = 'VASL-';
   for (let i = 0; i < 5; i++) {
     result += chars.charAt(Math.floor(Math.random() * chars.length));
   }
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest) {
 
     const newCode = {
       code: generateCode(),
-      amount: 0, // 👈 Amount is now handled randomly on redemption
+      amount: 0, // Amount is handled randomly on redemption
       max_uses: codeMaxUses,
       times_used: 0,
       is_used: false
