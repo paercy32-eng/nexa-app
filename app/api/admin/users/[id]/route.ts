@@ -18,10 +18,14 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     // 2. Get active products (modules)
     const { data: modules } = await supabaseAdmin.from('user_modules').select('*').eq('user_id', userId).eq('status', 'active');
 
-    // 3. Get referrals (Level 1)
-    const { data: referrals } = await supabaseAdmin.from('users').select('id, name, phone, created_at').eq('referred_by', userId);
+    // 3. Get referrals (Level 1) - ONLY THOSE WHO HAVE DEPOSITED > 0
+    const { data: referrals } = await supabaseAdmin
+      .from('users')
+      .select('id, name, phone, created_at, total_deposited') // 👈 Added total_deposited
+      .eq('referred_by', userId)
+      .gt('total_deposited', 0); // 👈 Only show those who deposited
 
-    // 4. Calculate total deposited
+    // 4. Calculate total deposited (Using the deposits table for accuracy)
     const { data: deposits } = await supabaseAdmin.from('deposits').select('amount').eq('user_id', userId).eq('status', 'completed');
     const totalDeposited = (deposits || []).reduce((sum, d) => sum + Number(d.amount), 0);
 
