@@ -27,12 +27,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid gift code.' }, { status: 404 });
     }
 
-    // 2. Check if the code has reached its max uses
+    // 👈 2. NEW: Check if the code has expired (5 minutes)
+    if (giftCode.expires_at && new Date(giftCode.expires_at).getTime() < Date.now()) {
+      return NextResponse.json({ error: 'This gift code has expired.' }, { status: 400 });
+    }
+
+    // 3. Check if the code has reached its max uses
     if (giftCode.times_used >= giftCode.max_uses) {
       return NextResponse.json({ error: 'This gift code has expired (max uses reached).' }, { status: 400 });
     }
 
-    // 3. Check if THIS user has already claimed it
+    // 4. Check if THIS user has already claimed it
     const { data: existingClaim } = await supabaseAdmin
       .from('gift_code_claims')
       .select('id')
@@ -44,7 +49,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'You have already claimed this gift code.' }, { status: 400 });
     }
 
-    // 4. Get User details
+    // 5. Get User details
     const { data: user } = await supabaseAdmin
       .from('users')
       .select('balance, currency')
@@ -53,14 +58,14 @@ export async function POST(req: NextRequest) {
 
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
-    // 🚨 5. GENERATE RANDOM AMOUNT BETWEEN 50 AND 700 UGX
+    // 🚨 6. GENERATE RANDOM AMOUNT BETWEEN 50 AND 700 UGX
     const randomUGX = Math.floor(Math.random() * (700 - 50 + 1)) + 50;
     
     // Convert the random UGX amount to the user's local currency
     const userCurrency = user.currency || 'UGX';
     const creditAmount = convertFromUGX(randomUGX, userCurrency);
 
-    // 6. Update the code's times_used
+    // 7. Update the code's times_used
     const { error: updateError } = await supabaseAdmin
       .from('gift_codes')
       .update({ times_used: giftCode.times_used + 1 })
@@ -70,21 +75,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Failed to process code. Try again.' }, { status: 500 });
     }
 
-    // 7. Record the claim so they can't use it again
+    // 8. Record the claim so they can't use it again
     await supabaseAdmin.from('gift_code_claims').insert({
       code: cleanCode,
       user_id: session.userId,
       amount: creditAmount
     });
 
-    // 8. Add to balance
+    // 9. Add to balance
     const newBalance = Number(user.balance || 0) + creditAmount;
     await supabaseAdmin
       .from('users')
       .update({ balance: newBalance })
       .eq('id', session.userId);
 
-    // 9. Log the transaction
+    // 10. Log the transaction
     await supabaseAdmin.from('transactions').insert({
       user_id: session.userId,
       type: 'gift_code',
