@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    // 👈 NEW RULE: Check if user has an active investment
+    // 2. Check if user has an active investment
     const { count: activeInvestments } = await supabaseAdmin
       .from('user_modules')
       .select('*', { count: 'exact', head: true })
@@ -44,12 +44,12 @@ export async function POST(req: NextRequest) {
       }, { status: 400 });
     }
 
-    // 2. Check if they have a bound account
+    // 3. Check if they have a bound account
     if (!user.bound_phone || !user.bound_name) {
       return NextResponse.json({ error: 'Please bind your mobile money account before withdrawing.' }, { status: 400 });
     }
 
-    // 3. Check minimum withdrawal limits
+    // 4. Check minimum withdrawal limits
     const userCurrency = user.currency || 'UGX';
     const minWithdraw = convertFromUGX(BASE_MIN_WITHDRAW_UGX, userCurrency);
 
@@ -57,21 +57,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: `Minimum withdrawal is ${userCurrency} ${minWithdraw.toLocaleString()}` }, { status: 400 });
     }
 
-    // 4. Check if they have enough balance
+    // 5. Check if they have enough balance
     if (Number(user.balance) < numAmount) {
       return NextResponse.json({ error: 'Insufficient balance' }, { status: 400 });
     }
 
-    // 5. Deduct the balance immediately to prevent double-spending
-    const newBalance = Number(user.balance) - numAmount;
-    await supabaseAdmin
-      .from('users')
-      .update({ balance: newBalance })
-      .eq('id', session.userId);
-
-    // 6. Create the withdrawal record
     const reference = 'WD' + Date.now().toString().slice(-8);
     
+    // 🚨 6. CREATE WITHDRAWAL RECORD FIRST (Before deducting money)
     const { data: withdrawal, error: wdError } = await supabaseAdmin
       .from('withdrawals')
       .insert({
@@ -79,7 +72,7 @@ export async function POST(req: NextRequest) {
         amount: numAmount,
         currency: userCurrency,
         status: 'pending',
-        gateway: 'pesajet', // Default to PesaJet
+        gateway: 'pesajet', 
         recipient_phone: user.bound_phone,
         recipient_name: user.bound_name,
         meta: { reference },
@@ -87,16 +80,39 @@ export async function POST(req: NextRequest) {
       .select('id')
       .single();
 
-    if (wdError) throw wdError;
+    if (wdError) {
+      // If this fails, we NEVER touched their balance. Safe.
+      throw wdError; 
+    }
 
-    // 7. Log the transaction
-    await supabaseAdmin.from('transactions').insert({
+    // 7. Deduct the balance safely
+    const newBalance = Number(user.balance) - numAmount;
+    const { error: deductError } = await supabaseAdmin
+      .from('users')
+      .update({ balance: newBalance })
+      .eq('id', session.userId);
+
+    if (deductError) {
+      // 🚨 ROLLBACK: If balance deduction fails, delete the withdrawal we just made
+      await supabaseAdmin.from('withdrawals').delete().eq('id', withdrawal.id);
+      throw deductError;
+    }
+
+    // 8. Log the transaction safely
+    const { error: txError } = await supabaseAdmin.from('transactions').insert({
       user_id: user.id,
       amount: numAmount,
       type: 'withdrawal',
       status: 'pending',
       meta: { withdrawal_id: withdrawal.id, reference: reference },
     });
+
+    if (txError) {
+      // 🚨 ROLLBACK: If logging fails, refund the user and delete the withdrawal
+      await supabaseAdmin.from('users').update({ balance: user.balance }).eq('id', session.userId);
+      await supabaseAdmin.from('withdrawals').delete().eq('id', withdrawal.id);
+      throw txError;
+    }
 
     return NextResponse.json({ 
       success: true, 
