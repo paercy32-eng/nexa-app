@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { cookies } from 'next/headers';
+import { verifySession } from '@/lib/auth'; // 👈 Import this!
 
 export async function GET(req: NextRequest) {
   try {
@@ -9,44 +10,10 @@ export async function GET(req: NextRequest) {
     const token = cookieStore.get('nexa_admin_session')?.value;
     if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { searchParams } = new URL(req.url);
-    const targetUserId = searchParams.get('id');
+    // 👈 VERIFY THE SESSION
+    const session = await verifySession(token);
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // 👈 If a specific user ID is requested (for the modal)
-    if (targetUserId) {
-      // 1. Fetch the user details
-      const { data: user, error: userError } = await supabaseAdmin
-        .from('users')
-        .select('*')
-        .eq('id', targetUserId)
-        .single();
-
-      if (userError || !user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
-
-      // 2. Fetch Level 1 referrals WHO HAVE DEPOSITED (> 0)
-      const { data: referrals } = await supabaseAdmin
-        .from('users')
-        .select('id, name, phone, total_deposited')
-        .eq('referred_by', targetUserId)
-        .gt('total_deposited', 0); 
-
-      // 3. Count their active products
-      const { count: activeProducts } = await supabaseAdmin
-        .from('user_modules')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', targetUserId)
-        .eq('status', 'active');
-
-      return NextResponse.json({
-        user: {
-          ...user,
-          active_products: activeProducts || 0,
-          referrals: referrals || []
-        }
-      });
-    }
-
-    // 👈 If no specific ID is requested, return the full list (for the main table)
     const { data, error } = await supabaseAdmin
       .from('users')
       .select('*')
@@ -55,7 +22,6 @@ export async function GET(req: NextRequest) {
     if (error) throw error;
     
     return NextResponse.json({ users: data ?? [] });
-
   } catch (err) {
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
   }
@@ -66,6 +32,10 @@ export async function POST(req: NextRequest) {
     const cookieStore = cookies();
     const token = cookieStore.get('nexa_admin_session')?.value;
     if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+    // 👈 VERIFY THE SESSION
+    const session = await verifySession(token);
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { action, userId, amount, reason, productId } = await req.json();
 
