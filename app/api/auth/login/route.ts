@@ -11,9 +11,9 @@ export async function POST(req: NextRequest) {
     }
 
     const cleanPhone = phone.trim();
-    // 🚨 Trim the password to remove accidental spaces from mobile keyboards
     const cleanPassword = password.trim();
 
+    // 1. Find the user
     const { data: user, error: dbError } = await supabaseAdmin
       .from('users')
       .select('id, name, phone, password_hash, is_banned')
@@ -24,23 +24,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: `DB Error: ${dbError.message}` }, { status: 500 });
     }
 
+    // Use a generic error message to prevent phone number harvesting
     if (!user) {
-      return NextResponse.json({ error: `User not found for phone: ${cleanPhone}` }, { status: 401 });
+      return NextResponse.json({ error: 'Invalid phone number or password.' }, { status: 401 });
     }
 
+    // 👈 2. CHECK IF BANNED
     if (user.is_banned) {
-      return NextResponse.json({ error: 'Your account has been suspended.' }, { status: 403 });
+      return NextResponse.json({ error: 'Your account has been suspended. Please contact support.' }, { status: 403 });
     }
 
-    // 🚨 Compare using the trimmed password
+    // 3. Verify Password
     const isValid = await comparePassword(cleanPassword, user.password_hash);
     
     if (!isValid) {
-      return NextResponse.json({ 
-        error: `Password mismatch. (Make sure you typed exactly: password)` 
-      }, { status: 401 });
+      return NextResponse.json({ error: 'Invalid phone number or password.' }, { status: 401 });
     }
 
+    // 4. Create Session
     const token = await signSession({
       userId: user.id,
       phone: user.phone,
@@ -66,6 +67,6 @@ export async function POST(req: NextRequest) {
     return res;
   } catch (err: any) {
     console.error('Login error:', err);
-    return NextResponse.json({ error: `Server error: ${err.message}` }, { status: 500 });
+    return NextResponse.json({ error: `Server error` }, { status: 500 });
   }
 }
