@@ -8,13 +8,11 @@ const BASE_MIN_WITHDRAW_UGX = 3000;
 
 export async function POST(req: NextRequest) {
   try {
-    // 👈 1. CHECK WITHDRAWAL HOURS (9 AM to 5 PM EAT)
+    // 1. CHECK WITHDRAWAL HOURS (9 AM to 5 PM EAT)
     const now = new Date();
-    // Convert current UTC time to EAT (UTC+3)
     const eatTime = new Date(now.getTime() + 3 * 60 * 60 * 1000);
     const eatHour = eatTime.getUTCHours();
 
-    // If it's before 9 AM or 5 PM (17:00) and after, block the request
     if (eatHour < 9 || eatHour >= 17) {
       return NextResponse.json({ 
         error: 'Withdrawals are only processed between 9:00 AM and 5:00 PM EAT.' 
@@ -33,15 +31,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid amount' }, { status: 400 });
     }
 
-    // 2. Get User Details
+    // 2. Get User Details (Including total_deposited)
     const { data: user, error: userError } = await supabaseAdmin
       .from('users')
-      .select('id, balance, currency, bound_phone, bound_name')
+      .select('id, balance, currency, bound_phone, bound_name, total_deposited') // 👈 Added total_deposited
       .eq('id', session.userId)
       .maybeSingle();
 
     if (userError || !user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+
+    // 👈 NEW RULE: Must have deposited real money to withdraw
+    if (Number(user.total_deposited || 0) <= 0) {
+      return NextResponse.json({ 
+        error: 'You must make at least one deposit before you can withdraw.' 
+      }, { status: 400 });
     }
 
     // 3. Check if user has an active investment
@@ -77,7 +82,7 @@ export async function POST(req: NextRequest) {
 
     const reference = 'WD' + Date.now().toString().slice(-8);
     
-    // 7. CREATE WITHDRAWAL RECORD FIRST (Before deducting money)
+    // 7. CREATE WITHDRAWAL RECORD FIRST
     const { data: withdrawal, error: wdError } = await supabaseAdmin
       .from('withdrawals')
       .insert({
@@ -93,9 +98,7 @@ export async function POST(req: NextRequest) {
       .select('id')
       .single();
 
-    if (wdError) {
-      throw wdError; 
-    }
+    if (wdError) throw wdError;
 
     // 8. Deduct the balance safely
     const newBalance = Number(user.balance) - numAmount;
@@ -105,7 +108,6 @@ export async function POST(req: NextRequest) {
       .eq('id', session.userId);
 
     if (deductError) {
-      // ROLLBACK: If balance deduction fails, delete the withdrawal we just made
       await supabaseAdmin.from('withdrawals').delete().eq('id', withdrawal.id);
       throw deductError;
     }
@@ -120,7 +122,6 @@ export async function POST(req: NextRequest) {
     });
 
     if (txError) {
-      // ROLLBACK: If logging fails, refund the user and delete the withdrawal
       await supabaseAdmin.from('users').update({ balance: user.balance }).eq('id', session.userId);
       await supabaseAdmin.from('withdrawals').delete().eq('id', withdrawal.id);
       throw txError;
