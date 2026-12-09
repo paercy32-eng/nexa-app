@@ -10,31 +10,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Username and password required' }, { status: 400 });
     }
 
-    // 🚨 TEMPORARY BYPASS (UPDATED FOR YOUR NEW ADMIN)
-    if ((username === 'admin' && password === 'password') || (username === '704843443' && password === 'Alexa67')) {
-      // Find the admin to get the real ID for the session
-      const { data: admin } = await supabaseAdmin
-        .from('admins')
-        .select('id')
-        .eq('username', username)
-        .maybeSingle();
-
-      const token = await signSession({ userId: admin?.id || 'dummy-id', phone: 'admin' });
-      
-      const res = NextResponse.json({ success: true });
-      
-      res.cookies.set('nexa_admin_session', token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 60 * 60 * 24 * 7,
-        path: '/',
-      });
-
-      return res;
-    }
-
-    // Normal database check
+    // Find the admin in the database
     const { data: admin, error } = await supabaseAdmin
       .from('admins')
       .select('id, username, password_hash')
@@ -46,23 +22,28 @@ export async function POST(req: NextRequest) {
     }
 
     if (!admin) {
-      return NextResponse.json({ error: 'Admin not found in DB' }, { status: 401 });
+      return NextResponse.json({ error: 'Invalid username or password' }, { status: 401 });
     }
 
+    // Verify the password hash
     const isValid = await comparePassword(password, admin.password_hash);
     if (!isValid) {
-      return NextResponse.json({ error: 'Password hash does not match' }, { status: 401 });
+      return NextResponse.json({ error: 'Invalid username or password' }, { status: 401 });
     }
 
+    // Create the secure session token
     const token = await signSession({ userId: admin.id, phone: 'admin' });
     const res = NextResponse.json({ success: true });
+    
+    // Set the secure cookie
     res.cookies.set('nexa_admin_session', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 7,
+      maxAge: 60 * 60 * 24 * 7, // 1 week
       path: '/',
     });
+
     return res;
 
   } catch (err: any) {
