@@ -4,7 +4,7 @@ export const fetchCache = 'force-no-store';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { verifySession } from '@/lib/auth';
+import { verifySession } from '@/lib/auth'; // 👈 Import this
 import { cookies } from 'next/headers';
 import { pesajet } from '@/lib/pesajet';
 
@@ -13,6 +13,10 @@ export async function GET(req: NextRequest) {
     const cookieStore = cookies();
     const token = cookieStore.get('nexa_admin_session')?.value;
     if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+    // 👈 VERIFY THE SESSION
+    const session = await verifySession(token);
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { searchParams } = new URL(req.url);
     const status = searchParams.get('status') ?? 'pending';
@@ -52,6 +56,10 @@ export async function POST(req: NextRequest) {
     const token = cookieStore.get('nexa_admin_session')?.value;
     if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+    // 👈 VERIFY THE SESSION
+    const session = await verifySession(token);
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
     const { withdrawalId, action } = await req.json();
 
     if (!withdrawalId || !['approve', 'reject'].includes(action)) {
@@ -74,12 +82,10 @@ export async function POST(req: NextRequest) {
     // APPROVE
     // ==============================
     if (action === 'approve') {
-      // 13% fee (User gets 87%)
       const userNet = Math.round(Number(wd.amount) * 0.87); 
       const reference = crypto.randomUUID();
 
       try {
-        // ROUTING: PesaJet for UG, MarzPay for others
         if (wd.gateway === 'pesajet' || userCountry === 'UG') {
            const formattedPhone = pesajet.utils.formatPhoneNumber(wd.recipient_phone);
            let provider = pesajet.utils.detectProvider(wd.recipient_phone);
@@ -95,7 +101,6 @@ export async function POST(req: NextRequest) {
              description: `Vaseline Withdrawal for ${wd.recipient_name}`,
            });
 
-           // 👈 Set to 'processing' and save the reference so the webhook can find it
            await supabaseAdmin
              .from('withdrawals')
              .update({ 
@@ -147,7 +152,6 @@ export async function POST(req: NextRequest) {
              throw new Error(marzpayData?.message || 'MarzPay payout failed');
            }
 
-           // 👈 Set to 'processing' and save the reference so the webhook can find it
            await supabaseAdmin
              .from('withdrawals')
              .update({ 
@@ -159,15 +163,11 @@ export async function POST(req: NextRequest) {
            console.log('MarzPay Payout initiated:', marzpayData);
         }
 
-        // Note: We do NOT mark it as 'completed' here anymore. 
-        // We wait for the Webhook to confirm the payout was successful.
-
         return NextResponse.json({ success: true, status: 'processing' });
 
       } catch (apiError: any) {
         console.error('Payout error:', apiError);
         
-        // If the API call instantly fails, mark as failed and REFUND the user
         await supabaseAdmin.from('withdrawals').update({ status: 'failed' }).eq('id', withdrawalId);
         
         const { data: user } = await supabaseAdmin.from('users').select('balance').eq('id', wd.user_id).maybeSingle();
