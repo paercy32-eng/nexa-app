@@ -8,6 +8,19 @@ const BASE_MIN_WITHDRAW_UGX = 3000;
 
 export async function POST(req: NextRequest) {
   try {
+    // 👈 1. CHECK WITHDRAWAL HOURS (9 AM to 5 PM EAT)
+    const now = new Date();
+    // Convert current UTC time to EAT (UTC+3)
+    const eatTime = new Date(now.getTime() + 3 * 60 * 60 * 1000);
+    const eatHour = eatTime.getUTCHours();
+
+    // If it's before 9 AM or 5 PM (17:00) and after, block the request
+    if (eatHour < 9 || eatHour >= 17) {
+      return NextResponse.json({ 
+        error: 'Withdrawals are only processed between 9:00 AM and 5:00 PM EAT.' 
+      }, { status: 400 });
+    }
+
     const token = req.cookies.get(SESSION_COOKIE)?.value;
     if (!token) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     const session = await verifySession(token);
@@ -20,7 +33,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid amount' }, { status: 400 });
     }
 
-    // 1. Get User Details
+    // 2. Get User Details
     const { data: user, error: userError } = await supabaseAdmin
       .from('users')
       .select('id, balance, currency, bound_phone, bound_name')
@@ -31,7 +44,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    // 2. Check if user has an active investment
+    // 3. Check if user has an active investment
     const { count: activeInvestments } = await supabaseAdmin
       .from('user_modules')
       .select('*', { count: 'exact', head: true })
@@ -44,12 +57,12 @@ export async function POST(req: NextRequest) {
       }, { status: 400 });
     }
 
-    // 3. Check if they have a bound account
+    // 4. Check if they have a bound account
     if (!user.bound_phone || !user.bound_name) {
       return NextResponse.json({ error: 'Please bind your mobile money account before withdrawing.' }, { status: 400 });
     }
 
-    // 4. Check minimum withdrawal limits
+    // 5. Check minimum withdrawal limits
     const userCurrency = user.currency || 'UGX';
     const minWithdraw = convertFromUGX(BASE_MIN_WITHDRAW_UGX, userCurrency);
 
@@ -57,14 +70,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: `Minimum withdrawal is ${userCurrency} ${minWithdraw.toLocaleString()}` }, { status: 400 });
     }
 
-    // 5. Check if they have enough balance
+    // 6. Check if they have enough balance
     if (Number(user.balance) < numAmount) {
       return NextResponse.json({ error: 'Insufficient balance' }, { status: 400 });
     }
 
     const reference = 'WD' + Date.now().toString().slice(-8);
     
-    // 🚨 6. CREATE WITHDRAWAL RECORD FIRST (Before deducting money)
+    // 7. CREATE WITHDRAWAL RECORD FIRST (Before deducting money)
     const { data: withdrawal, error: wdError } = await supabaseAdmin
       .from('withdrawals')
       .insert({
@@ -81,11 +94,10 @@ export async function POST(req: NextRequest) {
       .single();
 
     if (wdError) {
-      // If this fails, we NEVER touched their balance. Safe.
       throw wdError; 
     }
 
-    // 7. Deduct the balance safely
+    // 8. Deduct the balance safely
     const newBalance = Number(user.balance) - numAmount;
     const { error: deductError } = await supabaseAdmin
       .from('users')
@@ -93,12 +105,12 @@ export async function POST(req: NextRequest) {
       .eq('id', session.userId);
 
     if (deductError) {
-      // 🚨 ROLLBACK: If balance deduction fails, delete the withdrawal we just made
+      // ROLLBACK: If balance deduction fails, delete the withdrawal we just made
       await supabaseAdmin.from('withdrawals').delete().eq('id', withdrawal.id);
       throw deductError;
     }
 
-    // 8. Log the transaction safely
+    // 9. Log the transaction safely
     const { error: txError } = await supabaseAdmin.from('transactions').insert({
       user_id: user.id,
       amount: numAmount,
@@ -108,7 +120,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (txError) {
-      // 🚨 ROLLBACK: If logging fails, refund the user and delete the withdrawal
+      // ROLLBACK: If logging fails, refund the user and delete the withdrawal
       await supabaseAdmin.from('users').update({ balance: user.balance }).eq('id', session.userId);
       await supabaseAdmin.from('withdrawals').delete().eq('id', withdrawal.id);
       throw txError;
