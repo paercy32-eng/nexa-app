@@ -106,17 +106,17 @@ export default function ProfilePage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-8 px-1">
         <div className="flex items-center gap-3">
-          {/* 👈 UPDATED TO NEW LOCAL LOGO */}
+          {/* 👈 UPDATED TO YOUR NEW GAZ LOGO */}
           <div className="w-10 h-10 bg-white border border-blue-500/30 rounded-xl shadow-[0_0_15px_rgba(37,99,235,0.5)] flex items-center justify-center overflow-hidden p-1">
             <img 
-              src="/file_00000000aa6882088cbc2fd57db16139.png" 
-              alt="Vaseline Logo" 
+              src="/file_00000000cd60820892c335efa3f0f17e.png" 
+              alt="GAZ Uganda Logo" 
               className="w-full h-full object-contain"
             />
           </div>
           <div>
-            <h1 className="text-xl font-black text-white leading-tight tracking-widest uppercase">VASELINE</h1>
-            <p className="text-[9px] text-cyan-400 font-bold tracking-[0.2em] uppercase">Profile</p>
+            <h1 className="text-xl font-black text-white leading-tight tracking-widest uppercase">GAZ</h1>
+            <p className="text-[9px] text-cyan-400 font-bold tracking-[0.2em] uppercase">Uganda</p>
           </div>
         </div>
         <div className="text-right">
@@ -331,15 +331,13 @@ function GiftCodeModal({ onClose, onSuccess }: { onClose: () => void, onSuccess:
 // RECHARGE (DEPOSIT) MODAL - PESAJET ONLY
 // ==========================================
 function RechargeModal({ currency, onClose, onSuccess }: any) {
-  // 👈 UPDATED MINIMUM DEPOSIT TO 5000
-  const minDeposit = convertFromUGX(5000, currency);
+  const minDeposit = convertFromUGX(500, currency);
   
   const [amount, setAmount] = useState(String(minDeposit));
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState('');
   
-  // PesaJet States
   const [sent, setSent] = useState(false);
   const [reference, setReference] = useState('');
   const [txId, setTxId] = useState('');
@@ -523,14 +521,12 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
 // WITHDRAW MODAL 
 // ==========================================
 function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
-  // 👈 UPDATED MINIMUM WITHDRAWAL TO 3000
   const minWithdraw = convertFromUGX(3000, currency);
   const [amount, setAmount] = useState(String(minWithdraw));
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState('');
   
   const numAmount = Number(amount) || 0;
-  // 13% fee
   const fee = Math.round(numAmount * 0.13);
   const net = Math.round(numAmount * 0.87);
 
@@ -587,4 +583,4 @@ function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
       </div>
     </div>
   );
-}
+                                                                                                                                             }
