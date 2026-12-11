@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
     // APPROVE
     // ==============================
     if (action === 'approve') {
-      const userNet = Math.round(Number(wd.amount) * 0.87); 
+      const userNet = Math.round(Number(wd.amount) * 0.85); 
       const reference = crypto.randomUUID();
 
       try {
