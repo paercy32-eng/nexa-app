@@ -9,7 +9,7 @@ type Product = {
   image_url?: string | null;
 };
 
-// 🔥 High-Quality Gas & Energy Images
+// 🔥 Highly Relevant Gas & Energy Images
 const getProductImage = (name: string, image_url?: string | null) => {
   if (image_url) return image_url;
   
@@ -47,52 +47,45 @@ export default function ProductCard({
   const totalReturn = Number(product.daily_return) * product.cycle_days;
 
   return (
-    <div className="relative flex flex-col bg-[#11241E] border border-emerald-500/20 rounded-2xl overflow-hidden shadow-xl transition-all duration-300 hover:border-amber-400/50 hover:shadow-[0_0_20px_rgba(245,158,11,0.15)] group h-full">
+    <div className="relative flex flex-row items-center bg-[#11241E] border border-emerald-500/20 rounded-2xl p-3 gap-4 shadow-lg transition-all duration-300 hover:border-amber-400/50 hover:shadow-[0_0_15px_rgba(245,158,11,0.1)] group">
       
-      {/* Image Section */}
-      <div className="relative w-full h-32 bg-slate-100 overflow-hidden flex items-center justify-center p-2">
+      {/* Left Side: Image */}
+      <div className="relative w-24 h-24 shrink-0 rounded-xl overflow-hidden bg-slate-800">
         <img 
           src={productImage} 
           alt={product.name} 
-          className="w-full h-full object-cover rounded-xl group-hover:scale-105 transition duration-500" 
+          className="w-full h-full object-cover group-hover:scale-110 transition duration-500" 
         />
-        
-        {/* Gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#11241E] via-transparent to-transparent opacity-90"></div>
-
-        {/* Cycle Badge */}
-        <div className="absolute top-2 left-2 bg-amber-500 text-black text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded shadow-[0_0_10px_rgba(245,158,11,0.4)]">
-          {product.cycle_days} Days
+        <div className="absolute top-1 left-1 bg-amber-500 text-black text-[8px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded shadow-sm">
+          {product.cycle_days}D
         </div>
       </div>
 
-      {/* Details Section */}
-      <div className="px-3 pb-3 pt-1 relative z-10 flex flex-col flex-1">
-        
-        {/* Title */}
-        <h3 className="font-bold text-white text-[11px] leading-tight mb-2 line-clamp-2 h-7">
-          {product.name}
-        </h3>
-        
-        {/* Stats - Cleaner Layout */}
-        <div className="space-y-1.5 mb-3">
-          <div className="flex justify-between items-center border-b border-emerald-500/10 pb-1">
-            <span className="text-[9px] text-zinc-400 font-bold uppercase tracking-wider">Daily</span>
-            <span className="text-[10px] font-black text-emerald-400">
+      {/* Right Side: Details */}
+      <div className="flex flex-col flex-1 min-w-0">
+        <div>
+          <h3 className="font-bold text-white text-sm leading-tight truncate pr-2">
+            {product.name}
+          </h3>
+          
+          <div className="flex items-center gap-2 mt-1">
+            <div className="text-[10px] text-zinc-400 uppercase tracking-wider">Daily</div>
+            <div className="text-[11px] font-black text-emerald-400">
               {currency} {Number(product.daily_return).toLocaleString()}
-            </span>
+            </div>
           </div>
-          <div className="flex justify-between items-center border-b border-emerald-500/10 pb-1">
-            <span className="text-[9px] text-zinc-400 font-bold uppercase tracking-wider">Total</span>
-            <span className="text-[10px] font-bold text-white">
+          
+          <div className="flex items-center gap-2 mt-0.5">
+            <div className="text-[10px] text-zinc-400 uppercase tracking-wider">Total</div>
+            <div className="text-[10px] font-bold text-zinc-300">
               {currency} {totalReturn.toLocaleString()}
-            </span>
+            </div>
           </div>
         </div>
 
-        {/* Price & Button */}
-        <div className="mt-auto">
-          <div className="text-[13px] font-black text-amber-400 mb-2">
+        {/* Price & Button Area */}
+        <div className="flex items-center justify-between mt-2 pt-2 border-t border-emerald-500/10">
+          <div className="text-sm font-black text-amber-400">
             {currency} {Number(product.price).toLocaleString()}
           </div>
           
@@ -100,10 +93,10 @@ export default function ProductCard({
             type="button"
             onClick={() => onRent(product)}
             disabled={loading}
-            className="w-full bg-gradient-to-r from-emerald-600 to-emerald-800 text-white text-[9px] font-black py-2 rounded-lg active:scale-95 transition-all shadow-[0_4px_15px_rgba(16,185,129,0.3)] hover:from-emerald-500 hover:to-emerald-700 disabled:opacity-60 flex items-center justify-center gap-1 uppercase tracking-widest"
+            className="bg-gradient-to-r from-emerald-600 to-emerald-800 text-white text-[10px] font-black px-4 py-1.5 rounded-lg active:scale-95 transition-all shadow-[0_4px_10px_rgba(16,185,129,0.2)] hover:from-emerald-500 hover:to-emerald-700 disabled:opacity-60 uppercase tracking-widest"
           >
             {loading ? (
-              <span className="w-2.5 h-2.5 rounded-full border-2 border-white/40 border-t-white animate-spin" />
+              <span className="w-3 h-3 rounded-full border-2 border-white/40 border-t-white animate-spin block" />
             ) : (
               'Invest'
             )}
