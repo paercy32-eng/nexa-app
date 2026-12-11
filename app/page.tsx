@@ -141,7 +141,7 @@ export default function HomePage() {
         <div className="h-px bg-gradient-to-r from-emerald-500/50 to-transparent flex-1 ml-4"></div>
       </div>
 
-      {/* 👈 UPDATED TO VERTICAL LIST LAYOUT */}
+      {/* 👈 VERTICAL LIST LAYOUT FOR NEW HORIZONTAL CARDS */}
       <div className="flex flex-col gap-3">
         {products.map((p) => (
           <ProductCard key={p.id} product={p} currency={me?.currency || 'UGX'} onRent={handleRent} loading={pendingId === p.id} />
