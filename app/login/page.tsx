@@ -54,16 +54,16 @@ function LoginForm() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col bg-[#050B14] selection:bg-blue-500/30">
+    <main className="min-h-screen flex flex-col bg-[#09120F] selection:bg-emerald-500/30">
       
-      {/* 🧴 Hero Image Section */}
+      {/* 🔥 New Energy Hero Image */}
       <div className="relative w-full h-[35vh] min-h-[250px]">
         <img 
-          src="https://images.unsplash.com/photo-1556228578-0d85b1a4d571?q=80&w=2000&auto=format&fit=crop" 
-          alt="Skincare aesthetic" 
-          className="w-full h-full object-cover" 
+          src="https://images.unsplash.com/photo-1581092160562-40aa08e78837?q=80&w=2000&auto=format&fit=crop" 
+          alt="Industrial Energy" 
+          className="w-full h-full object-cover opacity-80" 
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#050B14] via-[#050B14]/40 to-transparent"></div>
+        <div className="absolute inset-0 bg-gradient-to-t from-[#09120F] via-[#09120F]/60 to-transparent"></div>
       </div>
 
       {/* Form Section */}
@@ -74,11 +74,11 @@ function LoginForm() {
         <form onSubmit={handleSubmit} className="space-y-4">
           
           <div>
-            <div className="flex items-center bg-white/5 border border-white/10 rounded-2xl focus-within:border-blue-500 transition overflow-hidden backdrop-blur-md">
+            <div className="flex items-center bg-[#11241E] border border-emerald-500/20 rounded-2xl focus-within:border-emerald-500 transition overflow-hidden backdrop-blur-md">
               <select
                 value={countryCode}
                 onChange={(e) => setCountryCode(e.target.value)}
-                className="bg-transparent pl-4 pr-2 py-4 text-cyan-400 font-bold focus:outline-none text-sm appearance-none cursor-pointer border-r border-white/10"
+                className="bg-transparent pl-4 pr-2 py-4 text-amber-400 font-bold focus:outline-none text-sm appearance-none cursor-pointer border-r border-emerald-500/20"
               >
                 {COUNTRIES.map((c) => (
                   <option key={c.code} value={c.code} className="text-black bg-white">
@@ -98,8 +98,8 @@ function LoginForm() {
           </div>
 
           <div>
-            <div className="relative flex items-center bg-white/5 border border-white/10 rounded-2xl focus-within:border-blue-500 transition backdrop-blur-md">
-              <div className="pl-4 text-zinc-400">
+            <div className="relative flex items-center bg-[#11241E] border border-emerald-500/20 rounded-2xl focus-within:border-emerald-500 transition backdrop-blur-md">
+              <div className="pl-4 text-emerald-500/70">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
               </div>
               <input
@@ -113,7 +113,7 @@ function LoginForm() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 text-zinc-400 hover:text-white transition"
+                className="absolute right-4 text-zinc-500 hover:text-white transition"
               >
                 {showPassword ? (
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
@@ -133,7 +133,7 @@ function LoginForm() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-gradient-to-r from-blue-600 to-blue-900 hover:from-blue-500 hover:to-blue-800 text-white font-bold py-4 rounded-full active:scale-[0.98] transition text-sm mt-4 shadow-[0_0_20px_rgba(59,130,246,0.4)] tracking-wider"
+            className="w-full bg-gradient-to-r from-emerald-600 to-emerald-800 hover:from-emerald-500 hover:to-emerald-700 text-white font-bold py-4 rounded-full active:scale-[0.98] transition text-sm mt-4 shadow-[0_0_20px_rgba(16,185,129,0.3)] tracking-wider"
           >
             {loading ? 'LOGGING IN…' : 'LOGIN'}
           </button>
@@ -141,7 +141,7 @@ function LoginForm() {
 
         <div className="mt-8 text-center text-sm text-zinc-400 font-medium">
           New here?{' '}
-          <Link href="/register" className="text-cyan-400 font-bold hover:text-cyan-300 transition">
+          <Link href="/register" className="text-amber-400 font-bold hover:text-amber-300 transition">
             Create Account
           </Link>
         </div>
@@ -153,8 +153,8 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-[#050B14]">
-        <div className="w-8 h-8 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[#09120F]">
+        <div className="w-8 h-8 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" />
       </div>
     }>
       <LoginForm />
