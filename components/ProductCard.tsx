@@ -9,27 +9,27 @@ type Product = {
   image_url?: string | null;
 };
 
-// 👈 Distinct, high-quality images for all 13 products
+// 👈 Updated images to match GAZ / Gas / Energy theme
 const getProductImage = (name: string, image_url?: string | null) => {
   if (image_url) return image_url;
   
   const lowerName = name.toLowerCase();
   
-  if (lowerName.includes('lip therapy')) return 'https://images.unsplash.com/photo-1599305090598-fe179d501227?q=80&w=400&auto=format&fit=crop'; 
-  if (lowerName.includes('original healing')) return 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?q=80&w=400&auto=format&fit=crop';
-  if (lowerName.includes('aloe fresh')) return 'https://images.unsplash.com/photo-1608248593902-27c6d67c0dcd?q=80&w=400&auto=format&fit=crop';
-  if (lowerName.includes('deep restore')) return 'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?q=80&w=400&auto=format&fit=crop';
-  if (lowerName.includes('cocoa radiant')) return 'https://images.unsplash.com/photo-1601049541289-9b1b7bbbfe19?q=80&w=400&auto=format&fit=crop';
-  if (lowerName.includes('advanced repair')) return 'https://images.unsplash.com/photo-1571781926291-c477ebfd024b?q=80&w=400&auto=format&fit=crop';
-  if (lowerName.includes('gluta-hya')) return 'https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=400&auto=format&fit=crop';
-  if (lowerName.includes('clinical care')) return 'https://images.unsplash.com/photo-1629198688000-71f23e745b6e?q=80&w=400&auto=format&fit=crop';
-  if (lowerName.includes('spray')) return 'https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?q=80&w=400&auto=format&fit=crop';
-  if (lowerName.includes('smoothing')) return 'https://images.unsplash.com/photo-1591375372096-04219cd65fb2?q=80&w=400&auto=format&fit=crop';
-  if (lowerName.includes('essential healing')) return 'https://images.unsplash.com/photo-1599305090598-fe179d501227?q=80&w=400&auto=format&fit=crop';
-  if (lowerName.includes('radiance')) return 'https://images.unsplash.com/photo-1515377905703-c4788e51af15?q=80&w=400&auto=format&fit=crop';
-  if (lowerName.includes('ultimate care')) return 'https://images.unsplash.com/photo-1556228720-195a672e8a03?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('mini cylinder')) return 'https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?q=80&w=400&auto=format&fit=crop'; 
+  if (lowerName.includes('flame starter')) return 'https://images.unsplash.com/photo-1550985616-10810253b84d?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('cooker bundle')) return 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('home cylinder')) return 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('regulator')) return 'https://images.unsplash.com/photo-1507668077129-56e32842fceb?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('family cylinder')) return 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('double burner')) return 'https://images.unsplash.com/photo-1584622781564-1d987f7333c1?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('premium cylinder')) return 'https://images.unsplash.com/photo-1618519764620-7403abdbdfe9?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('commercial kitchen')) return 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('45kg')) return 'https://images.unsplash.com/photo-1533630018502-6d7b69eb0038?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('boiler')) return 'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('industrial')) return 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('ultimate')) return 'https://images.unsplash.com/photo-1497436072909-60f360e1d4b1?q=80&w=400&auto=format&fit=crop';
   
-  return 'https://images.unsplash.com/photo-1601049541289-9b1b7bbbfe19?q=80&w=400&auto=format&fit=crop';
+  return 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=400&auto=format&fit=crop';
 };
 
 export default function ProductCard({
