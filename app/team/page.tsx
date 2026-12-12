@@ -53,7 +53,8 @@ export default function TeamPage() {
     );
   }
 
-  const referralLink = `https://gazuganda.vercel.app/register?ref=${user?.referral_code || ''}`;
+  // 👈 UPDATED TO YOUR NEW DOMAIN
+  const referralLink = `https://gaz.cortexbot.site/register?ref=${user?.referral_code || ''}`;
 
   function copyToClipboard(text: string) {
     navigator.clipboard.writeText(text);
@@ -98,7 +99,6 @@ export default function TeamPage() {
       <div className="flex bg-[#11241E] p-1.5 rounded-2xl border border-emerald-500/20 mb-6">
         <button onClick={() => setActiveTab(1)} className={`flex-1 py-2 rounded-xl text-center transition ${activeTab === 1 ? 'bg-gradient-to-r from-emerald-600 to-emerald-800 shadow-lg' : ''}`}>
           <div className={`text-[9px] font-bold uppercase ${activeTab === 1 ? 'text-white' : 'text-zinc-500'}`}>Level 1</div>
-          {/* 👈 Changed to 20% */}
           <div className={`text-xs font-black mt-0.5 ${activeTab === 1 ? 'text-white' : 'text-emerald-400'}`}>20% ({teamStats.l1Count})</div>
         </button>
         <button onClick={() => setActiveTab(2)} className={`flex-1 py-2 rounded-xl text-center transition ${activeTab === 2 ? 'bg-gradient-to-r from-emerald-600 to-emerald-800 shadow-lg' : ''}`}>
