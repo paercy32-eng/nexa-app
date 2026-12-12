@@ -1,12 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { cookies } from 'next/headers';
+import { verifySession } from '@/lib/auth'; // 👈 Added for security
 
 export async function POST(req: NextRequest) {
   try {
     const cookieStore = cookies();
     const token = cookieStore.get('nexa_admin_session')?.value;
     if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+    // 👈 Verify the admin session
+    const session = await verifySession(token);
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const formData = await req.formData();
     const file = formData.get('file') as File;
@@ -28,7 +33,8 @@ export async function POST(req: NextRequest) {
 
     if (error) {
       console.error('Supabase upload error:', error);
-      return NextResponse.json({ error: 'Failed to upload image' }, { status: 500 });
+      // 👈 Changed to show the exact error message instead of a generic one
+      return NextResponse.json({ error: `Upload error: ${error.message}` }, { status: 500 });
     }
 
     const { data: publicUrlData } = supabaseAdmin.storage
