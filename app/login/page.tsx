@@ -56,12 +56,12 @@ function LoginForm() {
   return (
     <main className="min-h-screen flex flex-col bg-[#09120F] selection:bg-emerald-500/30">
       
-      {/* 🔥 New Energy Hero Image */}
+      {/* 🔥 GAS FLAME HERO IMAGE */}
       <div className="relative w-full h-[35vh] min-h-[250px]">
         <img 
-          src="https://images.unsplash.com/photo-1581092160562-40aa08e78837?q=80&w=2000&auto=format&fit=crop" 
-          alt="Industrial Energy" 
-          className="w-full h-full object-cover opacity-80" 
+          src="https://images.unsplash.com/photo-1550985616-10810253b84d?q=80&w=2000&auto=format&fit=crop" 
+          alt="GAZ Energy Flame" 
+          className="w-full h-full object-cover opacity-70" 
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#09120F] via-[#09120F]/60 to-transparent"></div>
       </div>
