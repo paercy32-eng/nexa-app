@@ -79,12 +79,12 @@ function RegisterForm() {
   return (
     <main className="min-h-screen flex flex-col bg-[#09120F] selection:bg-emerald-500/30">
       
-      {/* 🔥 GAS CYLINDERS HERO IMAGE */}
+      {/* 🔥 YOUR NEW CUSTOM HERO IMAGE */}
       <div className="relative w-full h-[30vh] min-h-[200px]">
         <img 
-          src="https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?q=80&w=2000&auto=format&fit=crop" 
-          alt="GAZ Energy Cylinders" 
-          className="w-full h-full object-cover opacity-70" 
+          src="/file_00000000406082089a95faccf93f28cd.png" 
+          alt="GAZ Energy" 
+          className="w-full h-full object-cover opacity-80" 
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#09120F] via-[#09120F]/60 to-transparent"></div>
       </div>
@@ -211,4 +211,4 @@ export default function RegisterPage() {
       <RegisterForm />
     </Suspense>
   );
-}
+                }
