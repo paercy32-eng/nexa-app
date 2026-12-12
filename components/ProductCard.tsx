@@ -9,25 +9,25 @@ type Product = {
   image_url?: string | null;
 };
 
-// 🔥 Highly Relevant Gas & Energy Images (Matching the names)
+// 🔥 Specific, reliable Gas & Energy images
 const getProductImage = (name: string, image_url?: string | null) => {
   if (image_url) return image_url;
   
   const lowerName = name.toLowerCase();
   
   if (lowerName.includes('mini cylinder')) return 'https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?q=80&w=400&auto=format&fit=crop'; 
-  if (lowerName.includes('safe flame starter')) return 'https://images.unsplash.com/photo-1523951246599-c6dbd32a1274?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('safe flame starter')) return 'https://images.unsplash.com/photo-1550985616-10810253b84d?q=80&w=400&auto=format&fit=crop';
   if (lowerName.includes('compact cooker')) return 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?q=80&w=400&auto=format&fit=crop';
   if (lowerName.includes('6kg home')) return 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=400&auto=format&fit=crop';
-  if (lowerName.includes('smart regulator')) return 'https://images.unsplash.com/photo-1507668077129-56e32842fceb?q=80&w=400&auto=format&fit=crop';
-  if (lowerName.includes('12kg family')) return 'https://images.unsplash.com/photo-1533630018502-6d7b69eb0038?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('smart regulator')) return 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('12kg family')) return 'https://images.unsplash.com/photo-1584269600464-37b1b58a9fe7?q=80&w=400&auto=format&fit=crop';
   if (lowerName.includes('double burner')) return 'https://images.unsplash.com/photo-1584622781564-1d987f7333c1?q=80&w=400&auto=format&fit=crop';
   if (lowerName.includes('15kg premium')) return 'https://images.unsplash.com/photo-1618519764620-7403abdbdfe9?q=80&w=400&auto=format&fit=crop';
   if (lowerName.includes('commercial kitchen')) return 'https://images.unsplash.com/photo-1556911220-e15b29be8c8f?q=80&w=400&auto=format&fit=crop';
-  if (lowerName.includes('45kg commercial')) return 'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?q=80&w=400&auto=format&fit=crop';
-  if (lowerName.includes('boiler')) return 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?q=80&w=400&auto=format&fit=crop';
-  if (lowerName.includes('industrial supply')) return 'https://images.unsplash.com/photo-1497436072909-60f360e1d4b1?q=80&w=400&auto=format&fit=crop';
-  if (lowerName.includes('ultimate energy')) return 'https://images.unsplash.com/photo-1466611653911-95081537e5b7?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('45kg commercial')) return 'https://images.unsplash.com/photo-1533630018502-6d7b69eb0038?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('boiler')) return 'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('industrial supply')) return 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?q=80&w=400&auto=format&fit=crop';
+  if (lowerName.includes('ultimate energy')) return 'https://images.unsplash.com/photo-1497436072909-60f360e1d4b1?q=80&w=400&auto=format&fit=crop';
   
   return 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?q=80&w=400&auto=format&fit=crop';
 };
