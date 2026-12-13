@@ -7,7 +7,6 @@ import { verifySession, SESSION_COOKIE } from '@/lib/auth';
 import { convertFromUGX } from '@/lib/currency';
 
 const BASE_MIN_DEPOSIT_UGX = 10000; 
-const PESAJET_FEE_RATE = 0.035;
 
 export async function POST(req: NextRequest) {
   try {
@@ -83,7 +82,9 @@ export async function POST(req: NextRequest) {
 
     // 🚨 ROUTE B: PESAJET AUTOMATED
     if (method === 'pesajet' && userCountry === 'UG') {
-      let amountToPrompt = Math.ceil(numAmount / (1 - PESAJET_FEE_RATE));
+      
+      // 👈 FIX: Prompt exactly what the user entered (No 3.5% hidden fee)
+      const amountToPrompt = numAmount;
 
       const { data: deposit, error: insErr } = await supabaseAdmin
         .from('deposits')
@@ -105,7 +106,7 @@ export async function POST(req: NextRequest) {
         amount: numAmount, 
         type: 'deposit', 
         status: 'pending',
-        meta: { reference: reference, deposit_id: deposit.id, fee_charged: amountToPrompt - numAmount }
+        meta: { reference: reference, deposit_id: deposit.id, fee_charged: 0 }
       });
 
       try {
@@ -150,7 +151,6 @@ export async function POST(req: NextRequest) {
         const payment = await response.json();
 
         if (!response.ok) {
-          // 👈 LOG THE EXACT ERROR FROM PESAJET FOR DEBUGGING
           console.error("PesaJet API Rejected Request:", JSON.stringify(payment, null, 2));
           throw new Error(payment.message || payment.error || 'Payment gateway rejected the request');
         }
