@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { pesajet } from '@/lib/pesajet';
 import { verifySession, SESSION_COOKIE } from '@/lib/auth';
+import { pesajet } from '@/lib/pesajet';
 
 export async function POST(req: NextRequest) {
   try {
@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
 
     const { reference, transactionId } = await req.json();
 
-    // 1. Check if the webhook already processed it and marked it as completed
+    // 1. Check if the webhook already processed it and marked it as completed or failed
     const { data: deposit } = await supabaseAdmin
       .from('deposits')
       .select('status, user_id, amount, currency')
@@ -31,36 +31,38 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ status: 'failed' });
     }
 
-    // 2. If still pending, ask PesaJet directly
+    // 2. If still pending, ask PesaJet directly using the actual transactionId
     try {
-      const pesajetStatus = await pesajet.payments.get(reference); 
+      // 👈 CRITICAL FIX: Use transactionId (from PesaJet) instead of reference
+      const queryId = transactionId || reference;
+      const pesajetStatus = await pesajet.payments.get(queryId); 
       
-      // 👈 FIXED: Convert status to string to avoid TypeScript build errors
-      const pStatus = String(pesajetStatus.status);
+      const pStatus = String(pesajetStatus.status).toUpperCase();
       
-      if (pStatus === 'COMPLETED' || pStatus === 'SUCCESS') {
+      if (pStatus === 'COMPLETED' || pStatus === 'SUCCESS' || pStatus === 'SUCCESSFUL') {
         
-        // 🚨 CRITICAL: Mark deposit as completed
+        // Mark deposit as completed
         await supabaseAdmin
           .from('deposits')
           .update({ status: 'completed' })
           .eq('reference', reference);
 
-        // 🚨 CRITICAL: Credit the user's balance
+        // Credit user balance
         const { data: user } = await supabaseAdmin
           .from('users')
-          .select('balance')
+          .select('balance, total_deposited')
           .eq('id', session.userId)
           .single();
 
         if (user) {
+          const newBalance = Number(user.balance) + Number(deposit.amount);
+          const newTotal = Number(user.total_deposited || 0) + Number(deposit.amount);
           await supabaseAdmin
             .from('users')
-            .update({ balance: Number(user.balance) + Number(deposit.amount) })
+            .update({ balance: newBalance, total_deposited: newTotal })
             .eq('id', session.userId);
         }
 
-        // 🚨 CRITICAL: Log the transaction
         await supabaseAdmin.from('transactions').insert({
           user_id: session.userId,
           amount: Number(deposit.amount),
@@ -72,20 +74,18 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ status: 'completed' });
       } 
       
-      if (pStatus === 'FAILED') {
-        await supabaseAdmin
-          .from('deposits')
-          .update({ status: 'failed' })
-          .eq('reference', reference);
+      if (pStatus === 'FAILED' || pStatus === 'CANCELLED') {
+        await supabaseAdmin.from('deposits').update({ status: 'failed' }).eq('reference', reference);
         return NextResponse.json({ status: 'failed' });
       }
 
-      // If still pending on PesaJet's side, tell the frontend to keep polling
+      // Still pending on PesaJet's side
       return NextResponse.json({ status: 'pending' });
 
-    } catch (apiError) {
-      console.error('PesaJet verification failed:', apiError);
-      // If API fails, we just return pending so the frontend keeps trying
+    } catch (apiError: any) {
+      // If it's a 404 (Transaction not found), it usually means the prompt is still processing
+      // or the user hasn't entered their PIN yet. We keep returning pending.
+      console.log('Verify route polling:', apiError.message);
       return NextResponse.json({ status: 'pending' });
     }
 
