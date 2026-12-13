@@ -10,7 +10,7 @@ type Me = {
   total_deposited?: number; total_withdrawn?: number; bound_phone?: string; bound_name?: string;
 };
 
-// 👈 UPDATED TELEGRAM LINKS
+// UPDATED TELEGRAM LINKS
 const CS_TELEGRAM_LINK = 'https://t.me/gaz78909'; 
 const TG_CHANNEL_LINK = 'https://t.me/+-3HnZ0iYn58wMWQ0';
 
@@ -328,14 +328,13 @@ function GiftCodeModal({ onClose, onSuccess }: { onClose: () => void, onSuccess:
 }
 
 // ==========================================
-// RECHARGE (DEPOSIT) MODAL - PESAJET ONLY
+// RECHARGE (DEPOSIT) MODAL
 // ==========================================
 function RechargeModal({ currency, onClose, onSuccess }: any) {
-  // 👈 UPDATED MINIMUM DEPOSIT TO 10000
   const minDeposit = convertFromUGX(10000, currency);
   
   const [amount, setAmount] = useState(String(minDeposit));
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState(''); // 👈 Starts empty now
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState('');
   
@@ -344,14 +343,15 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
   const [txId, setTxId] = useState('');
   const [pollCount, setPollCount] = useState(0);
 
-  useEffect(() => { 
-    fetch('/api/me').then(res => res.json()).then(data => { 
-      if (data?.user?.phone) setPhone(data.user.phone); 
-    }); 
-  }, []);
+  // 👈 The useEffect that auto-filled the phone number has been REMOVED.
 
   async function submit(e: any) {
     e.preventDefault();
+    if (!phone) {
+      setMsg('Please enter a phone number.');
+      return;
+    }
+
     setLoading(true); 
     setMsg('');
     try {
@@ -471,8 +471,15 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
 
             <div className="animate-fade-in space-y-4">
               <div>
-                <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Phone Number Used</label>
-                <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white focus:outline-none focus:border-emerald-500 transition" required />
+                <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Phone Number for Deposit</label>
+                <input 
+                  type="tel" 
+                  value={phone} 
+                  onChange={(e) => setPhone(e.target.value)} 
+                  placeholder="e.g., 0700123456" 
+                  className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition" 
+                  required 
+                />
               </div>
 
               {msg && <div className="text-red-400 text-xs bg-red-500/10 p-3 rounded-lg border border-red-500/20">{msg}</div>}
@@ -528,7 +535,7 @@ function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
   const [msg, setMsg] = useState('');
   
   const numAmount = Number(amount) || 0;
-  // 👈 UPDATED TO 15% FEE (85% net)
+  // 15% fee
   const fee = Math.round(numAmount * 0.15);
   const net = Math.round(numAmount * 0.85);
 
