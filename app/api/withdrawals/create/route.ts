@@ -31,10 +31,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid amount' }, { status: 400 });
     }
 
-    // 2. Get User Details (Including total_deposited)
+    // 2. Get User Details
     const { data: user, error: userError } = await supabaseAdmin
       .from('users')
-      .select('id, balance, currency, bound_phone, bound_name, total_deposited') // 👈 Added total_deposited
+      .select('id, balance, currency, bound_phone, bound_name')
       .eq('id', session.userId)
       .maybeSingle();
 
@@ -42,14 +42,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    // 👈 NEW RULE: Must have deposited real money to withdraw
-    if (Number(user.total_deposited || 0) <= 0) {
-      return NextResponse.json({ 
-        error: 'You must make at least one deposit before you can withdraw.' 
-      }, { status: 400 });
-    }
-
-    // 3. Check if user has an active investment
+    // 3. Check if user has an active investment (This includes Admin Granted products)
     const { count: activeInvestments } = await supabaseAdmin
       .from('user_modules')
       .select('*', { count: 'exact', head: true })
@@ -61,6 +54,9 @@ export async function POST(req: NextRequest) {
         error: 'You must have at least one active routine (investment) to make a withdrawal.' 
       }, { status: 400 });
     }
+
+    // 👈 REMOVED: The check that forced users to have a real deposit history.
+    // If they have an active product (even granted by admin), they can now withdraw.
 
     // 4. Check if they have a bound account
     if (!user.bound_phone || !user.bound_name) {
