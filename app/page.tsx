@@ -28,14 +28,10 @@ export default function HomePage() {
   useEffect(() => {
     async function init() {
       const meRes = await fetch('/api/me?t=' + Date.now(), { cache: 'no-store' });
-      
       if (meRes.status === 401) {
-        setTimeout(() => {
-          router.replace('/login');
-        }, 2000);
+        setTimeout(() => router.replace('/login'), 2000);
         return;
       }
-
       const meData = await meRes.json();
       setMe(meData.user);
       setIsAuthenticated(true);
@@ -77,52 +73,50 @@ export default function HomePage() {
     }
   }
 
-  // 🏢 GAZ UGANDA SPLASH SCREEN
+  // ⚡ SPIRO SPLASH SCREEN
   if (loading || !isAuthenticated) {
     return (
-      <main className="min-h-screen flex flex-col items-center justify-center bg-[#09120F]">
+      <main className="min-h-screen flex flex-col items-center justify-center bg-[#050505]">
         <div className="flex flex-col items-center animate-fade-in">
-          <div className="w-32 h-32 bg-white rounded-3xl flex items-center justify-center shadow-[0_0_50px_rgba(16,185,129,0.3)] mb-6 overflow-hidden p-2">
+          <div className="w-32 h-32 bg-white rounded-3xl flex items-center justify-center shadow-[0_0_50px_rgba(163,230,53,0.4)] mb-6 overflow-hidden p-2">
             <img 
               src="/file_00000000cd60820892c335efa3f0f17e.png" 
-              alt="GAZ Uganda" 
+              alt="Spiro" 
               className="w-full h-full object-contain"
             />
           </div>
-          
-          <h1 className="text-3xl font-black text-white tracking-widest mb-12">GAZ UGANDA</h1>
-          
-          <div className="w-48 h-1.5 bg-white/20 rounded-full overflow-hidden mb-3">
-            <div className="h-full bg-emerald-500 animate-pulse w-full"></div>
+          <h1 className="text-3xl font-black text-lime-400 tracking-widest mb-12">SPIRO</h1>
+          <div className="w-48 h-1.5 bg-white/10 rounded-full overflow-hidden mb-3">
+            <div className="h-full bg-lime-400 animate-pulse w-full"></div>
           </div>
-          <p className="text-emerald-200/70 text-xs font-bold tracking-widest uppercase">Loading...</p>
+          <p className="text-lime-200/60 text-xs font-bold tracking-widest uppercase">Loading...</p>
         </div>
       </main>
     );
   }
 
-  // 📱 NEW DASHBOARD LAYOUT
+  // 📱 DASHBOARD
   return (
-    <main className="min-h-screen px-4 py-6 bg-[#09120F] text-zinc-100 animate-fade-in pb-24 selection:bg-emerald-500/30">
+    <main className="min-h-screen px-4 py-6 bg-[#050505] text-zinc-100 animate-fade-in pb-24 selection:bg-lime-400/30">
       {feedback && (
-        <div onClick={() => setFeedback(null)} className={`fixed top-3 left-3 right-3 z-[999999] p-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 border backdrop-blur-md cursor-pointer shadow-lg ${feedback.ok ? 'bg-emerald-600/20 border-emerald-500/40 text-emerald-200' : 'bg-red-600/20 border-red-500/40 text-red-200'}`}>
-          <div className={`w-5 h-5 rounded flex items-center justify-center text-[10px] font-black text-white shrink-0 ${feedback.ok ? 'bg-emerald-700' : 'bg-red-700'}`}>G</div>
+        <div onClick={() => setFeedback(null)} className={`fixed top-3 left-3 right-3 z-[999999] p-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 border backdrop-blur-md cursor-pointer shadow-lg ${feedback.ok ? 'bg-lime-500/20 border-lime-400/40 text-lime-200' : 'bg-red-600/20 border-red-500/40 text-red-200'}`}>
+          <div className={`w-5 h-5 rounded flex items-center justify-center text-[10px] font-black text-black shrink-0 ${feedback.ok ? 'bg-lime-400' : 'bg-red-500 text-white'}`}>S</div>
           {feedback.msg}
         </div>
       )}
 
-      {/* Premium Header Layout */}
-      <div className="bg-gradient-to-br from-[#11241E] to-[#09120F] border border-emerald-500/20 rounded-3xl p-5 mb-8 shadow-2xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-600/10 blur-3xl rounded-full"></div>
+      {/* Premium Header */}
+      <div className="bg-gradient-to-br from-[#111411] to-[#050505] border border-lime-400/20 rounded-3xl p-5 mb-8 shadow-2xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-32 h-32 bg-lime-400/10 blur-3xl rounded-full"></div>
         
         <div className="flex justify-between items-start mb-6 relative z-10">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center overflow-hidden p-1 shadow-lg">
-               <img src="/file_00000000cd60820892c335efa3f0f17e.png" alt="GAZ" className="w-full h-full object-contain" />
+            <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center overflow-hidden p-1 shadow-[0_0_20px_rgba(163,230,53,0.3)]">
+              <img src="/file_00000000cd60820892c335efa3f0f17e.png" alt="Spiro" className="w-full h-full object-contain" />
             </div>
             <div>
-              <h1 className="text-xl font-black text-white leading-tight tracking-widest uppercase drop-shadow-md">GAZ UGANDA</h1>
-              <p className="text-[10px] text-amber-400 font-bold tracking-[0.2em] uppercase mt-0.5">Premium Energy</p>
+              <h1 className="text-xl font-black text-white leading-tight tracking-widest uppercase drop-shadow-md">SPIRO</h1>
+              <p className="text-[10px] text-lime-400 font-bold tracking-[0.2em] uppercase mt-0.5">Electric Mobility</p>
             </div>
           </div>
         </div>
@@ -130,7 +124,7 @@ export default function HomePage() {
         <div className="relative z-10">
           <div className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest mb-1">Available Balance</div>
           <div className="text-3xl font-black text-white">
-            <span className="text-lg text-amber-400 mr-1">{me?.currency || 'UGX'}</span>
+            <span className="text-lg text-lime-400 mr-1">{me?.currency || 'UGX'}</span>
             {(me?.balance ?? 0).toLocaleString()}
           </div>
         </div>
@@ -138,10 +132,9 @@ export default function HomePage() {
 
       <div className="flex items-center justify-between mb-4 px-1">
         <h2 className="text-sm font-bold text-zinc-200 tracking-wide uppercase">Available Assets</h2>
-        <div className="h-px bg-gradient-to-r from-emerald-500/50 to-transparent flex-1 ml-4"></div>
+        <div className="h-px bg-gradient-to-r from-lime-400/50 to-transparent flex-1 ml-4"></div>
       </div>
 
-      {/* 👈 VERTICAL LIST LAYOUT FOR NEW HORIZONTAL CARDS */}
       <div className="flex flex-col gap-3">
         {products.map((p) => (
           <ProductCard key={p.id} product={p} currency={me?.currency || 'UGX'} onRent={handleRent} loading={pendingId === p.id} />
