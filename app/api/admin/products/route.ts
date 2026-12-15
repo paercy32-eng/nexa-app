@@ -11,7 +11,6 @@ export async function POST(req: NextRequest) {
     const token = cookieStore.get('nexa_admin_session')?.value;
     if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // 👈 ADMIN-ONLY verification (fixes the rejection)
     const session = await verifyAdminSession(token);
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
