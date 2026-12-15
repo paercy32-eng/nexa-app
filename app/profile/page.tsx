@@ -324,11 +324,11 @@ function GiftCodeModal({ onClose, onSuccess }: { onClose: () => void, onSuccess:
 }
 
 // ==========================================
-// RECHARGE (DEPOSIT) MODAL - MIN 15,000
+// RECHARGE (DEPOSIT) MODAL - MIN 500
 // ==========================================
 function RechargeModal({ currency, onClose, onSuccess }: any) {
-  // 👈 UPDATED MINIMUM DEPOSIT TO 15,000
-  const minDeposit = convertFromUGX(15000, currency);
+  // 👈 UPDATED MINIMUM DEPOSIT TO 500
+  const minDeposit = convertFromUGX(500, currency);
   
   const [amount, setAmount] = useState(String(minDeposit));
   const [phone, setPhone] = useState('');
