@@ -4,10 +4,27 @@ export const fetchCache = 'force-no-store';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { verifySession, SESSION_COOKIE } from '@/lib/auth';
-import { pesajet } from '@/lib/pesajet';
 import { convertFromUGX } from '@/lib/currency';
 
-const BASE_MIN_DEPOSIT_UGX = 15000; 
+const BASE_MIN_DEPOSIT_UGX = 15000;
+
+// ✅ Formats Ugandan numbers to exactly 13 chars: +256XXXXXXXXX
+function formatUgandaPhone(input: string): string | null {
+  let digits = String(input || '').replace(/\D/g, '');
+  digits = digits.replace(/^0+/, '');
+  if (digits.startsWith('256')) digits = digits.slice(3);
+  digits = digits.replace(/^0+/, '');
+  if (digits.length !== 9) return null;
+  return `+256${digits}`;
+}
+
+// ✅ Detects network from the 9-digit local number
+function detectUgandaProvider(formattedPhone: string): 'airtel' | 'mtn' {
+  const local = formattedPhone.replace('+256', '');
+  const prefix = local.slice(0, 2);
+  // Airtel Uganda prefixes: 70, 74, 75. Everything else -> MTN
+  return ['70', '74', '75'].includes(prefix) ? 'airtel' : 'mtn';
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -32,7 +49,6 @@ export async function POST(req: NextRequest) {
 
     const userCurrency = user.currency || 'UGX';
     const userCountry = user.country || 'UG';
-    
     const minDeposit = convertFromUGX(BASE_MIN_DEPOSIT_UGX, userCurrency);
 
     if (numAmount < minDeposit) {
@@ -41,7 +57,7 @@ export async function POST(req: NextRequest) {
 
     const reference = 'TX' + Date.now().toString().slice(-8);
 
-    // 🚨 ROUTE A: MANUAL DEPOSIT (Blocked for UGX)
+    // 🚨 ROUTE A: MANUAL (Blocked for UG)
     if ((method === 'manual' && userCountry !== 'UG') || userCountry === 'ZM' || userCountry === 'RW') {
       if (!transactionId) {
         return NextResponse.json({ error: 'Transaction ID is required for manual deposits.' }, { status: 400 });
@@ -74,24 +90,30 @@ export async function POST(req: NextRequest) {
         meta: { reference: transactionId, deposit_id: deposit.id, type: gatewayName }
       });
 
-      return NextResponse.json({ 
-        success: true, 
-        message: `Deposit submitted! Admin will verify TX ID: ${transactionId} shortly.` 
+      return NextResponse.json({
+        success: true,
+        message: `Deposit submitted! Admin will verify TX ID: ${transactionId} shortly.`
       });
     }
 
     // 🚨 ROUTE B: PESAJET AUTOMATED (UGX)
     if (userCountry === 'UG') {
+      const formattedPhone = formatUgandaPhone(phone);
+      if (!formattedPhone) {
+        return NextResponse.json({ error: 'Enter a valid 9-digit Uganda number (e.g. 0768521710 or 768521710).' }, { status: 400 });
+      }
+
+      const provider = detectUgandaProvider(formattedPhone);
       const amountToPrompt = numAmount;
 
       const { data: deposit, error: insErr } = await supabaseAdmin
         .from('deposits')
         .insert({
-          user_id: user.id, 
-          amount: numAmount, 
-          currency: 'UGX', 
-          gateway: 'pesajet', 
-          status: 'pending', 
+          user_id: user.id,
+          amount: numAmount,
+          currency: 'UGX',
+          gateway: 'pesajet',
+          status: 'pending',
           reference: reference,
         })
         .select('id, reference')
@@ -100,44 +122,19 @@ export async function POST(req: NextRequest) {
       if (insErr) throw insErr;
 
       await supabaseAdmin.from('transactions').insert({
-        user_id: user.id, 
-        amount: numAmount, 
-        type: 'deposit', 
+        user_id: user.id,
+        amount: numAmount,
+        type: 'deposit',
         status: 'pending',
         meta: { reference: reference, deposit_id: deposit.id, fee_charged: 0 }
       });
 
       try {
-        const cleanPhone = phone.replace(/[^\d+]/g, '');
-
-        // Detect provider using PesaJet utility first, then fallback
-        let provider = pesajet.utils.detectProvider(cleanPhone) as string | null;
-        if (!provider) {
-          const lastTwo = cleanPhone.replace(/^\+?256/, '').slice(0, 2);
-          if (['70', '74', '75'].includes(lastTwo)) {
-            provider = 'airtel';
-          } else {
-            provider = 'mtn';
-          }
-        }
-
-        // Format phone using PesaJet utility first
-        let formattedPhone = pesajet.utils.formatPhoneNumber(cleanPhone);
-        if (!formattedPhone) {
-          let p = cleanPhone;
-          if (!p.startsWith('+')) {
-            if (p.startsWith('0')) p = '+256' + p.substring(1);
-            else if (p.startsWith('256')) p = '+' + p;
-            else p = '+256' + p;
-          }
-          formattedPhone = p;
-        }
-
         const payload = {
-          type: 'COLLECTION', // 👈 Explicit collection type for MTN
+          type: 'COLLECTION',
           amount: amountToPrompt,
           currency: 'UGX',
-          phoneNumber: formattedPhone,
+          phoneNumber: formattedPhone, // Exactly +256XXXXXXXXX (13 chars)
           provider: provider,
           reference: reference,
           description: `SPIRO Deposit`
@@ -163,13 +160,13 @@ export async function POST(req: NextRequest) {
 
         const pjTxId = payment.transactionId || payment.id || payment.transaction?.id || payment.data?.id;
 
-        return NextResponse.json({ 
-          success: true, 
-          depositId: deposit.id, 
-          reference, 
-          amount: numAmount, 
-          transactionId: pjTxId, 
-          message: `A PIN prompt for ${amountToPrompt.toLocaleString()} UGX was sent to your phone.` 
+        return NextResponse.json({
+          success: true,
+          depositId: deposit.id,
+          reference,
+          amount: numAmount,
+          transactionId: pjTxId,
+          message: `A PIN prompt for ${amountToPrompt.toLocaleString()} UGX was sent to ${formattedPhone} (${provider.toUpperCase()}).`
         });
 
       } catch (apiError: any) {
