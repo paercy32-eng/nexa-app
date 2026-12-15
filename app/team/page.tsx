@@ -17,7 +17,6 @@ export default function TeamPage() {
   });
   const [activeTab, setActiveTab] = useState(1);
 
-  // 👈 Custom toast instead of ugly browser alert
   const [toast, setToast] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<'code' | 'link' | null>(null);
   const timerRef = useRef<any>(null);
@@ -61,17 +60,14 @@ export default function TeamPage() {
     );
   }
 
-  // 👈 SPIRO SUBDOMAIN LINK
   const referralLink = `https://spiro.frangrance.site/register?ref=${user?.referral_code || ''}`;
 
   async function copyToClipboard(text: string, field: 'code' | 'link') {
     if (!text) return;
-
     try {
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(text);
       } else {
-        // Fallback for mobile webviews / older browsers
         const textArea = document.createElement('textarea');
         textArea.value = text;
         textArea.style.position = 'fixed';
@@ -82,10 +78,8 @@ export default function TeamPage() {
         document.execCommand('copy');
         document.body.removeChild(textArea);
       }
-
       setCopiedField(field);
       setToast(field === 'code' ? 'Referral code copied!' : 'Invite link copied!');
-
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => {
         setToast(null);
@@ -101,138 +95,166 @@ export default function TeamPage() {
   return (
     <main className="min-h-screen px-4 py-6 bg-[#050505] text-zinc-100 animate-fade-in pb-24 selection:bg-lime-400/30 relative">
 
-      {/* 👈 Sleek Copied Toast */}
+      {/* Toast */}
       {toast && (
         <div className="fixed top-4 left-4 right-4 z-[9999] flex justify-center pointer-events-none">
           <div className="bg-[#111411]/95 backdrop-blur-md border border-lime-400/50 text-lime-300 text-xs font-bold px-5 py-3 rounded-full shadow-[0_0_25px_rgba(163,230,53,0.25)] flex items-center gap-2 animate-fade-in">
-            <span className="w-5 h-5 rounded-full bg-lime-400 text-black flex items-center justify-center text-[11px] font-black">
-              ✓
-            </span>
+            <span className="w-5 h-5 rounded-full bg-lime-400 text-black flex items-center justify-center text-[11px] font-black">✓</span>
             {toast}
           </div>
         </div>
       )}
 
-      <div className="px-1 mb-8">
-        <h1 className="text-3xl font-black text-white tracking-tight">Network Hub</h1>
-        <p className="text-lime-400 font-bold text-[10px] mt-1 tracking-[0.2em] uppercase">
-          Build your downline &amp; earn
-        </p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 mb-6">
-        <div className="bg-[#111411] border border-lime-400/20 rounded-2xl p-4 text-center">
-          <div className="text-[9px] text-zinc-500 font-bold uppercase tracking-wider mb-1">Commission</div>
-          <div className="text-lg font-black text-lime-400">
-            UGX {Number(teamStats.totalCommission).toLocaleString()}
-          </div>
-        </div>
-        <div className="bg-[#111411] border border-lime-400/20 rounded-2xl p-4 text-center">
-          <div className="text-[9px] text-zinc-500 font-bold uppercase tracking-wider mb-1">Team Size</div>
-          <div className="text-lg font-black text-white">{teamStats.teamSize} Users</div>
-        </div>
-      </div>
-
-      <div className="bg-[#111411] border border-lime-400/20 rounded-2xl p-4 mb-6">
-        <div className="mb-4">
-          <label className="block text-[9px] text-zinc-500 font-bold mb-1 uppercase tracking-widest">Code</label>
-          <div className="flex gap-2">
-            <input
-              readOnly
-              value={user?.referral_code || 'SPIRO-XXXXX'}
-              className="flex-1 bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm font-bold tracking-widest"
-            />
-            <button
-              onClick={() => copyToClipboard(user?.referral_code || '', 'code')}
-              className={`font-black px-4 rounded-xl text-xs active:scale-95 transition min-w-[74px] ${
-                copiedField === 'code'
-                  ? 'bg-lime-500 text-black'
-                  : 'bg-gradient-to-r from-lime-400 to-lime-500 text-black shadow-[0_0_15px_rgba(163,230,53,0.3)]'
-              }`}
-            >
-              {copiedField === 'code' ? 'COPIED ✓' : 'COPY'}
-            </button>
-          </div>
-        </div>
+      {/* Header */}
+      <div className="px-1 mb-6 flex items-end justify-between">
         <div>
-          <label className="block text-[9px] text-zinc-500 font-bold mb-1 uppercase tracking-widest">Link</label>
-          <div className="flex gap-2">
-            <input
-              readOnly
-              value={referralLink}
-              className="flex-1 bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-zinc-400 text-xs truncate"
-            />
-            <button
-              onClick={() => copyToClipboard(referralLink, 'link')}
-              className={`font-bold px-4 rounded-xl text-xs active:scale-95 transition border min-w-[74px] ${
-                copiedField === 'link'
-                  ? 'bg-lime-400/20 border-lime-400/50 text-lime-300'
-                  : 'bg-zinc-800 text-white border-white/10'
-              }`}
-            >
-              {copiedField === 'link' ? 'COPIED ✓' : 'COPY'}
-            </button>
+          <h1 className="text-3xl font-black text-white tracking-tight">Network Hub</h1>
+          <p className="text-lime-400 font-bold text-[10px] mt-1 tracking-[0.2em] uppercase">
+            Build your downline &amp; earn
+          </p>
+        </div>
+        <div className="w-10 h-10 rounded-2xl bg-lime-400/10 border border-lime-400/25 flex items-center justify-center text-lime-400">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+        </div>
+      </div>
+
+      {/* Hero Commission Banner */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#141d0b] via-[#0d1209] to-[#050505] border border-lime-400/25 p-5 mb-6 shadow-[0_0_30px_rgba(163,230,53,0.08)]">
+        <div className="absolute -top-12 -right-12 w-36 h-36 bg-lime-400/15 blur-3xl rounded-full" />
+        <div className="relative z-10 flex items-center justify-between">
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-lime-400/80 mb-1">
+              Total Commission Earned
+            </div>
+            <div className="text-3xl font-black text-white tracking-tight">
+              <span className="text-lg text-lime-400 mr-1">UGX</span>
+              {Number(teamStats.totalCommission).toLocaleString()}
+            </div>
+          </div>
+          <div className="text-right bg-black/50 border border-lime-400/20 rounded-2xl px-4 py-2.5">
+            <div className="text-[9px] font-bold uppercase tracking-wider text-zinc-400">Team Size</div>
+            <div className="text-xl font-black text-lime-400 leading-tight">
+              {teamStats.teamSize}
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="flex bg-[#111411] p-1.5 rounded-2xl border border-lime-400/20 mb-6">
-        <button
-          onClick={() => setActiveTab(1)}
-          className={`flex-1 py-2 rounded-xl text-center transition ${
-            activeTab === 1 ? 'bg-gradient-to-r from-lime-400 to-lime-500 shadow-lg' : ''
-          }`}
-        >
-          <div className={`text-[9px] font-bold uppercase ${activeTab === 1 ? 'text-black' : 'text-zinc-500'}`}>
-            Level 1
+      {/* Invite Code & Link Card */}
+      <div className="bg-[#111411] border border-lime-400/20 rounded-3xl p-5 mb-6 shadow-xl">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400">
+              Your Invite Code
+            </div>
+            <div className="text-xl font-black text-white tracking-widest mt-0.5">
+              {user?.referral_code || 'SPIRO-XXXXX'}
+            </div>
           </div>
-          <div className={`text-xs font-black mt-0.5 ${activeTab === 1 ? 'text-black' : 'text-lime-400'}`}>
-            20% ({teamStats.l1Count})
+          <button
+            onClick={() => copyToClipboard(user?.referral_code || '', 'code')}
+            className={`px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider active:scale-95 transition ${
+              copiedField === 'code'
+                ? 'bg-lime-500 text-black'
+                : 'bg-gradient-to-r from-lime-400 to-lime-500 text-black shadow-[0_0_15px_rgba(163,230,53,0.3)]'
+            }`}
+          >
+            {copiedField === 'code' ? 'Copied ✓' : 'Copy Code'}
+          </button>
+        </div>
+
+        <div className="h-px bg-lime-400/10 mb-4" />
+
+        <div className="flex items-center gap-2">
+          <div className="flex-1 bg-black/60 border border-white/10 rounded-xl px-3 py-2.5 text-zinc-400 text-[11px] truncate">
+            {referralLink}
           </div>
-        </button>
-        <button
-          onClick={() => setActiveTab(2)}
-          className={`flex-1 py-2 rounded-xl text-center transition ${
-            activeTab === 2 ? 'bg-gradient-to-r from-lime-400 to-lime-500 shadow-lg' : ''
-          }`}
-        >
-          <div className={`text-[9px] font-bold uppercase ${activeTab === 2 ? 'text-black' : 'text-zinc-500'}`}>
-            Level 2
-          </div>
-          <div className={`text-xs font-black mt-0.5 ${activeTab === 2 ? 'text-black' : 'text-lime-400'}`}>
-            3% ({teamStats.l2Count})
-          </div>
-        </button>
-        <button
-          onClick={() => setActiveTab(3)}
-          className={`flex-1 py-2 rounded-xl text-center transition ${
-            activeTab === 3 ? 'bg-gradient-to-r from-lime-400 to-lime-500 shadow-lg' : ''
-          }`}
-        >
-          <div className={`text-[9px] font-bold uppercase ${activeTab === 3 ? 'text-black' : 'text-zinc-500'}`}>
-            Level 3
-          </div>
-          <div className={`text-xs font-black mt-0.5 ${activeTab === 3 ? 'text-black' : 'text-lime-400'}`}>
-            2% ({teamStats.l3Count})
-          </div>
-        </button>
+          <button
+            onClick={() => copyToClipboard(referralLink, 'link')}
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold active:scale-95 transition border ${
+              copiedField === 'link'
+                ? 'bg-lime-400/20 border-lime-400/50 text-lime-300'
+                : 'bg-white/5 border-white/10 text-white hover:bg-white/10'
+            }`}
+          >
+            {copiedField === 'link' ? 'Copied ✓' : 'Copy Link'}
+          </button>
+        </div>
       </div>
 
-      <div className="bg-[#111411] border border-lime-400/20 rounded-2xl p-6 text-center">
-        <p className="text-zinc-400 text-sm mb-4">
-          You have{' '}
-          <strong className="text-white">
+      {/* 3-Level Commission Ladder */}
+      <div className="mb-6">
+        <div className="flex items-center justify-between mb-3 px-1">
+          <h2 className="text-xs font-bold text-zinc-300 uppercase tracking-wider">
+            Commission Levels
+          </h2>
+          <span className="text-[10px] text-zinc-500 font-medium">Tap a level</span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2.5">
+          {[
+            { level: 1, rate: '20%', count: teamStats.l1Count },
+            { level: 2, rate: '3%', count: teamStats.l2Count },
+            { level: 3, rate: '2%', count: teamStats.l3Count },
+          ].map((item) => {
+            const isActive = activeTab === item.level;
+            return (
+              <button
+                key={item.level}
+                onClick={() => setActiveTab(item.level)}
+                className={`relative overflow-hidden rounded-2xl p-3.5 text-left border transition-all ${
+                  isActive
+                    ? 'bg-gradient-to-br from-lime-400 to-lime-500 border-lime-400 text-black shadow-[0_0_20px_rgba(163,230,53,0.3)]'
+                    : 'bg-[#111411] border-lime-400/15 text-zinc-300 hover:border-lime-400/40'
+                }`}
+              >
+                <div className={`text-[9px] font-black uppercase tracking-widest ${isActive ? 'text-black/70' : 'text-zinc-500'}`}>
+                  Level {item.level}
+                </div>
+                <div className={`text-xl font-black mt-1 leading-none ${isActive ? 'text-black' : 'text-lime-400'}`}>
+                  {item.rate}
+                </div>
+                <div className={`text-[10px] font-bold mt-2 ${isActive ? 'text-black/80' : 'text-zinc-400'}`}>
+                  {item.count} {item.count === 1 ? 'user' : 'users'}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Selected Level Summary Card */}
+      <div className="relative overflow-hidden bg-[#111411] border border-lime-400/20 rounded-3xl p-6 text-center">
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-lime-400/10 blur-3xl rounded-full pointer-events-none" />
+
+        <div className="relative z-10">
+          <div className="inline-flex items-center gap-1.5 bg-lime-400/10 border border-lime-400/25 text-lime-400 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full mb-4">
+            Level {activeTab} Network
+          </div>
+
+          <div className="text-4xl font-black text-white mb-1">
             {activeTab === 1
               ? teamStats.l1Count
               : activeTab === 2
               ? teamStats.l2Count
               : teamStats.l3Count}
-          </strong>{' '}
-          users in Level {activeTab}.
-        </p>
-        <button className="w-full border border-lime-400/30 bg-white/5 text-white font-bold py-3 rounded-xl text-sm active:scale-95 transition hover:bg-white/10">
-          View Team &gt;
-        </button>
+          </div>
+          <p className="text-zinc-400 text-xs mb-6">
+            active {activeTab === 1 || activeTab === 2 || activeTab === 3 ? 'users' : 'members'} in your Level {activeTab}
+          </p>
+
+          <button className="w-full bg-white/5 hover:bg-lime-400/10 border border-lime-400/30 text-white font-bold py-3.5 rounded-2xl text-xs uppercase tracking-widest active:scale-[0.98] transition flex items-center justify-center gap-2">
+            View Team
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
       </div>
 
       <BottomNav />
