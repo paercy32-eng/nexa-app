@@ -76,20 +76,30 @@ export default function HomePage() {
   // ⚡ SPIRO SPLASH SCREEN
   if (loading || !isAuthenticated) {
     return (
-      <main className="min-h-screen flex flex-col items-center justify-center bg-[#050505]">
-        <div className="flex flex-col items-center animate-fade-in">
-          <div className="w-32 h-32 bg-white rounded-3xl flex items-center justify-center shadow-[0_0_50px_rgba(163,230,53,0.4)] mb-6 overflow-hidden p-2">
-            <img 
-              src="/file_00000000cd60820892c335efa3f0f17e.png" 
-              alt="Spiro" 
-              className="w-full h-full object-contain"
-            />
+      <main className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden bg-[#050505]">
+        
+        {/* New SPIRO background image */}
+        <img
+          src="/file_00000000551882088a4da63051494500.png"
+          alt="Spiro"
+          className="fixed inset-0 w-full h-full object-cover z-0"
+        />
+        <div className="fixed inset-0 bg-black/65 z-[1]" />
+
+        <div className="relative z-10 flex flex-col items-center animate-fade-in px-6">
+          <div className="text-[11px] font-black tracking-[0.3em] text-lime-400 uppercase mb-2">
+            Electric Mobility
           </div>
-          <h1 className="text-3xl font-black text-lime-400 tracking-widest mb-12">SPIRO</h1>
-          <div className="w-48 h-1.5 bg-white/10 rounded-full overflow-hidden mb-3">
+          <h1 className="text-4xl font-black text-white tracking-widest mb-12 drop-shadow-[0_0_25px_rgba(163,230,53,0.4)]">
+            SPIRO
+          </h1>
+
+          <div className="w-48 h-1.5 bg-white/15 rounded-full overflow-hidden mb-3">
             <div className="h-full bg-lime-400 animate-pulse w-full"></div>
           </div>
-          <p className="text-lime-200/60 text-xs font-bold tracking-widest uppercase">Loading...</p>
+          <p className="text-lime-200/80 text-xs font-bold tracking-widest uppercase">
+            Loading...
+          </p>
         </div>
       </main>
     );
@@ -111,8 +121,13 @@ export default function HomePage() {
         
         <div className="flex justify-between items-start mb-6 relative z-10">
           <div className="flex items-center gap-3">
+            {/* Logo badge */}
             <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center overflow-hidden p-1 shadow-[0_0_20px_rgba(163,230,53,0.3)]">
-              <img src="/file_00000000cd60820892c335efa3f0f17e.png" alt="Spiro" className="w-full h-full object-contain" />
+              <img
+                src="/file_00000000551882088a4da63051494500.png"
+                alt="Spiro"
+                className="w-full h-full object-cover rounded-lg"
+              />
             </div>
             <div>
               <h1 className="text-xl font-black text-white leading-tight tracking-widest uppercase drop-shadow-md">SPIRO</h1>
