@@ -11,13 +11,11 @@ type Tier = {
   isClaimed: boolean;
 };
 
-type SpinToken = {
+type SpinSession = {
   id: string;
-  deposit_id: string;
-  deposit_amount: number;
+  credit_amount: number;
   spins_total: number;
   spins_done: number;
-  spins_left: number;
   big_prize: number;
   big_prize_won: boolean;
 };
@@ -25,37 +23,31 @@ type SpinToken = {
 export default function TasksPage() {
   const router = useRouter();
 
-  // Team Rewards state
   const [loading, setLoading] = useState(true);
   const [tiers, setTiers] = useState<Tier[]>([]);
   const [teamStats, setTeamStats] = useState({ teamSize: 0, teamInvestment: 0 });
   const [claimingTarget, setClaimingTarget] = useState<number | null>(null);
 
   // Spin state
-  const [spinTokens, setSpinTokens] = useState<SpinToken[]>([]);
-  const [selectedToken, setSelectedToken] = useState<string | null>(null);
+  const [activeSession, setActiveSession] = useState<SpinSession | null>(null);
+  const [eligibleCredit, setEligibleCredit] = useState(0);
+  const [spinsLeft, setSpinsLeft] = useState(0);
   const [spinLoading, setSpinLoading] = useState(false);
   const [spinning, setSpinning] = useState(false);
-  const [displayPrize, setDisplayPrize] = useState<string>('SPIN');
+  const [displayPrize, setDisplayPrize] = useState('SPIN');
   const [lastResult, setLastResult] = useState<{ prize: number; wonBig: boolean } | null>(null);
   const [spinError, setSpinError] = useState('');
   const intervalRef = useRef<any>(null);
 
-  async function loadSpinTokens() {
+  async function loadSpinState() {
     try {
       const res = await fetch('/api/spin?t=' + Date.now(), { cache: 'no-store' });
       if (res.status === 401) { router.replace('/login'); return; }
       if (res.ok) {
         const data = await res.json();
-        const tokens: SpinToken[] = (data.tokens ?? []).filter((t: SpinToken) => t.spins_left > 0);
-        setSpinTokens(tokens);
-        if (tokens.length > 0) {
-          setSelectedToken((prev) =>
-            prev && tokens.some((t) => t.id === prev) ? prev : tokens[0].id
-          );
-        } else {
-          setSelectedToken(null);
-        }
+        setActiveSession(data.active_session || null);
+        setEligibleCredit(Number(data.eligible_credit || 0));
+        setSpinsLeft(Number(data.spins_left || 0));
       }
     } catch (err) {
       console.error(err);
@@ -66,7 +58,7 @@ export default function TasksPage() {
     try {
       const [rewardsRes] = await Promise.all([
         fetch('/api/rewards?t=' + Date.now(), { cache: 'no-store' }),
-        loadSpinTokens(),
+        loadSpinState(),
       ]);
 
       if (rewardsRes.status === 401) { router.replace('/login'); return; }
@@ -103,9 +95,8 @@ export default function TasksPage() {
         body: JSON.stringify({ tier_target: target }),
       });
       const data = await res.json();
-      if (!res.ok) {
-        alert(data.error || 'Failed to claim reward.');
-      } else {
+      if (!res.ok) alert(data.error || 'Failed to claim reward.');
+      else {
         alert(`🎉 Success! You claimed UGX ${data.reward.toLocaleString()}`);
         await loadData();
       }
@@ -116,8 +107,10 @@ export default function TasksPage() {
     }
   }
 
+  const canSpin = spinsLeft > 0 || eligibleCredit >= 500;
+
   async function handleSpin() {
-    if (!selectedToken || spinLoading || spinning) return;
+    if (spinLoading || spinning || !canSpin) return;
     setSpinLoading(true);
     setSpinError('');
     setLastResult(null);
@@ -125,7 +118,6 @@ export default function TasksPage() {
     const prizes = ['0', '200', '500', '1,500', '2,000', '5,000', '10,000', '40,000'];
 
     try {
-      // Quick shuffle animation while request is sent
       setSpinning(true);
       let i = 0;
       intervalRef.current = setInterval(() => {
@@ -136,12 +128,11 @@ export default function TasksPage() {
       const res = await fetch('/api/spin', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tokenId: selectedToken }),
+        body: JSON.stringify({}),
       });
 
       const data = await res.json();
 
-      // Let the wheel spin for at least 1.8s for drama
       await new Promise((r) => setTimeout(r, 1800));
 
       if (intervalRef.current) clearInterval(intervalRef.current);
@@ -151,14 +142,14 @@ export default function TasksPage() {
         setSpinError(data.error || 'Spin failed.');
         setDisplayPrize('SPIN');
         setSpinLoading(false);
-        await loadSpinTokens();
+        await loadSpinState();
         return;
       }
 
       const prize = Number(data.prize || 0);
       setDisplayPrize(prize > 0 ? `+${prize.toLocaleString()}` : '0');
       setLastResult({ prize, wonBig: !!data.won_big });
-      await loadSpinTokens();
+      await loadSpinState();
     } catch (err: any) {
       if (intervalRef.current) clearInterval(intervalRef.current);
       setSpinning(false);
@@ -168,8 +159,6 @@ export default function TasksPage() {
       setSpinLoading(false);
     }
   }
-
-  const activeToken = spinTokens.find((t) => t.id === selectedToken) || null;
 
   if (loading) {
     return (
@@ -190,7 +179,7 @@ export default function TasksPage() {
         </p>
       </div>
 
-      {/* ⚡ SPIN & WIN SECTION */}
+      {/* SPIN & WIN */}
       <div className="bg-[#111411] border border-lime-400/20 rounded-3xl p-5 mb-8 shadow-[0_0_25px_rgba(163,230,53,0.08)] relative overflow-hidden">
         <div className="absolute -top-10 -right-10 w-40 h-40 bg-lime-400/10 blur-3xl rounded-full" />
 
@@ -201,18 +190,16 @@ export default function TasksPage() {
                 Spin &amp; Win
               </div>
               <div className="text-sm font-bold text-white mt-0.5">
-                Spins earned from deposits only
+                Spins use deposited balance only
               </div>
             </div>
             <div className="text-right">
               <div className="text-[9px] text-zinc-500 uppercase font-bold tracking-wider">Spins Left</div>
-              <div className="text-lg font-black text-lime-400">
-                {spinTokens.reduce((s, t) => s + t.spins_left, 0)}
-              </div>
+              <div className="text-lg font-black text-lime-400">{spinsLeft}</div>
             </div>
           </div>
 
-          {/* Prize table hint */}
+          {/* Prize boxes */}
           <div className="grid grid-cols-4 gap-1.5 mb-4">
             {['0', '200', '500', '1,500', '2,000', '5,000', '10,000', '40,000'].map((p, idx) => (
               <div
@@ -228,122 +215,97 @@ export default function TasksPage() {
             ))}
           </div>
 
-          {spinTokens.length === 0 ? (
-            <div className="text-center py-6 border border-dashed border-lime-400/20 rounded-2xl">
-              <div className="text-zinc-400 text-xs font-bold uppercase tracking-wider mb-2">
-                No spins available
-              </div>
-              <div className="text-[11px] text-zinc-500 mb-4 leading-relaxed">
-                Deposit <span className="text-lime-400 font-bold">500</span> for 1 spin,{' '}
-                <span className="text-lime-400 font-bold">1,000</span> for 2,{' '}
-                <span className="text-lime-400 font-bold">5,000</span> for 3,{' '}
-                <span className="text-lime-400 font-bold">10,000</span> for 5,{' '}
-                <span className="text-lime-400 font-bold">30,000</span> for 7 (big prize 10,000), or{' '}
-                <span className="text-lime-400 font-bold">50,000</span> for 7 (big prize 40,000).
-              </div>
-              <button
-                onClick={() => router.push('/profile')}
-                className="bg-gradient-to-r from-lime-400 to-lime-500 text-black font-black text-[11px] px-5 py-2.5 rounded-full uppercase tracking-wider shadow-[0_0_15px_rgba(163,230,53,0.3)] active:scale-95 transition"
-              >
-                Deposit Now
-              </button>
+          {/* Eligible deposit info */}
+          <div className="bg-black/40 border border-lime-400/15 rounded-2xl px-4 py-3 mb-4 text-[11px]">
+            <div className="flex justify-between">
+              <span className="text-zinc-400 font-bold uppercase tracking-wider">Eligible deposited balance</span>
+              <span className="text-lime-400 font-black">UGX {eligibleCredit.toLocaleString()}</span>
             </div>
-          ) : (
-            <>
-              {/* Token selector */}
-              <div className="space-y-2 mb-4">
-                {spinTokens.map((t) => (
-                  <button
-                    key={t.id}
-                    onClick={() => setSelectedToken(t.id)}
-                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl border text-left transition ${
-                      selectedToken === t.id
-                        ? 'bg-lime-400/15 border-lime-400/50'
-                        : 'bg-black/40 border-white/5 hover:border-lime-400/30'
-                    }`}
-                  >
-                    <div>
-                      <div className="text-[11px] font-bold text-white">
-                        Deposit: UGX {Number(t.deposit_amount).toLocaleString()}
-                      </div>
-                      <div className="text-[9px] text-zinc-500 font-bold uppercase tracking-wider">
-                        {t.spins_left} of {t.spins_total} spins left
-                        {t.big_prize > 0 && !t.big_prize_won && (
-                          <span className="text-lime-400"> • Big prize {Number(t.big_prize).toLocaleString()} possible</span>
-                        )}
-                      </div>
-                    </div>
-                    <div className={`w-4 h-4 rounded-full border-2 ${
-                      selectedToken === t.id ? 'border-lime-400 bg-lime-400' : 'border-zinc-600'
-                    }`} />
-                  </button>
-                ))}
+            {activeSession && (
+              <div className="flex justify-between mt-1">
+                <span className="text-zinc-400 font-bold uppercase tracking-wider">Active session</span>
+                <span className="text-white font-bold">
+                  {spinsLeft} spins left
+                  {Number(activeSession.big_prize) > 0 && !activeSession.big_prize_won && (
+                    <span className="text-lime-400"> • big {Number(activeSession.big_prize).toLocaleString()}</span>
+                  )}
+                </span>
               </div>
+            )}
+          </div>
 
-              {/* Spin Wheel */}
-              <div className="flex flex-col items-center py-4">
-                <div
-                  className={`relative w-40 h-40 rounded-full border-4 border-lime-400/50 flex items-center justify-center mb-4 bg-gradient-to-br from-[#0a1409] to-black shadow-[0_0_40px_rgba(163,230,53,0.2)] ${
-                    spinning ? 'animate-spin' : ''
-                  }`}
-                >
-                  <div className="absolute inset-2 rounded-full border border-lime-400/20" />
-                  <div className="absolute inset-0 rounded-full border-t-4 border-lime-400/60" />
-                  <div className="text-center px-2">
-                    <div className="text-[9px] font-bold text-lime-400 uppercase tracking-widest mb-1">
-                      {spinning ? 'Spinning...' : 'Prize'}
-                    </div>
-                    <div className={`font-black text-white ${displayPrize.length > 6 ? 'text-lg' : 'text-2xl'}`}>
-                      {displayPrize}
-                    </div>
-                  </div>
+          {/* Always-visible Spin Circle */}
+          <div className="flex flex-col items-center py-4">
+            <div
+              className={`relative w-40 h-40 rounded-full border-4 border-lime-400/50 flex items-center justify-center mb-4 bg-gradient-to-br from-[#0a1409] to-black shadow-[0_0_40px_rgba(163,230,53,0.2)] ${
+                spinning ? 'animate-spin' : ''
+              } ${!canSpin ? 'opacity-50' : ''}`}
+            >
+              <div className="absolute inset-2 rounded-full border border-lime-400/20" />
+              <div className="absolute inset-0 rounded-full border-t-4 border-lime-400/60" />
+              <div className="text-center px-2">
+                <div className="text-[9px] font-bold text-lime-400 uppercase tracking-widest mb-1">
+                  {spinning ? 'Spinning...' : 'Prize'}
                 </div>
-
-                <button
-                  onClick={handleSpin}
-                  disabled={spinLoading || spinning || !activeToken}
-                  className="w-full bg-gradient-to-r from-lime-400 to-lime-500 text-black font-black py-3.5 rounded-full uppercase tracking-widest text-sm shadow-[0_0_25px_rgba(163,230,53,0.35)] active:scale-[0.98] transition disabled:opacity-60"
-                >
-                  {spinning || spinLoading ? 'Spinning…' : 'Spin Now'}
-                </button>
-
-                {spinError && (
-                  <div className="mt-3 w-full text-center text-[11px] text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">
-                    {spinError}
-                  </div>
-                )}
-
-                {lastResult && !spinning && (
-                  <div className={`mt-4 w-full text-center rounded-2xl border px-4 py-3 ${
-                    lastResult.prize > 0
-                      ? 'bg-lime-400/10 border-lime-400/40 text-lime-300'
-                      : 'bg-white/5 border-white/10 text-zinc-400'
-                  }`}>
-                    {lastResult.wonBig && (
-                      <div className="text-[10px] font-black uppercase tracking-widest text-lime-400 mb-1">
-                        🎉 BIG WIN!
-                      </div>
-                    )}
-                    <div className="text-sm font-black">
-                      {lastResult.prize > 0
-                        ? `You won UGX ${lastResult.prize.toLocaleString()}!`
-                        : 'No prize this time. Try again!'}
-                    </div>
-                  </div>
-                )}
+                <div className={`font-black text-white ${displayPrize.length > 6 ? 'text-lg' : 'text-2xl'}`}>
+                  {displayPrize}
+                </div>
               </div>
-            </>
-          )}
+            </div>
+
+            <button
+              onClick={handleSpin}
+              disabled={spinLoading || spinning || !canSpin}
+              className="w-full bg-gradient-to-r from-lime-400 to-lime-500 text-black font-black py-3.5 rounded-full uppercase tracking-widest text-sm shadow-[0_0_25px_rgba(163,230,53,0.35)] active:scale-[0.98] transition disabled:opacity-50"
+            >
+              {spinning || spinLoading
+                ? 'Spinning…'
+                : canSpin
+                ? 'Spin Now'
+                : 'Deposit to Unlock Spins'}
+            </button>
+
+            {!canSpin && (
+              <div className="mt-3 text-center text-[10px] text-zinc-400 leading-relaxed">
+                Deposit at least <span className="text-lime-400 font-bold">500 UGX</span>.
+                Bonuses, commissions, gift codes and daily earnings do not count.
+              </div>
+            )}
+
+            {spinError && (
+              <div className="mt-3 w-full text-center text-[11px] text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-3 py-2">
+                {spinError}
+              </div>
+            )}
+
+            {lastResult && !spinning && (
+              <div className={`mt-4 w-full text-center rounded-2xl border px-4 py-3 ${
+                lastResult.prize > 0
+                  ? 'bg-lime-400/10 border-lime-400/40 text-lime-300'
+                  : 'bg-white/5 border-white/10 text-zinc-400'
+              }`}>
+                {lastResult.wonBig && (
+                  <div className="text-[10px] font-black uppercase tracking-widest text-lime-400 mb-1">
+                    🎉 BIG WIN!
+                  </div>
+                )}
+                <div className="text-sm font-black">
+                  {lastResult.prize > 0
+                    ? `You won UGX ${lastResult.prize.toLocaleString()}!`
+                    : 'No prize this time. Try again!'}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* ================= TEAM REWARDS ================= */}
+      {/* TEAM REWARDS */}
       <div className="px-1 mb-6">
         <h2 className="text-2xl font-black text-white tracking-tight">Team Rewards</h2>
         <p className="text-lime-400 font-bold text-[10px] mt-1 tracking-[0.2em] uppercase">Earn Milestone Prizes</p>
       </div>
 
-      {/* Stats Bar */}
       <div className="flex bg-[#111411] border border-lime-400/20 rounded-2xl p-4 mb-8 shadow-lg">
         <div className="flex-1 text-center border-r border-lime-400/20">
           <div className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider mb-1">Team Investment</div>
@@ -355,7 +317,6 @@ export default function TasksPage() {
         </div>
       </div>
 
-      {/* Milestone Tasks List */}
       <div className="space-y-4">
         {tiers.map((tier, index) => {
           const progress = Math.min((teamStats.teamInvestment / tier.target) * 100, 100);
