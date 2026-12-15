@@ -123,14 +123,14 @@ export default function HistoryPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#09120F]">
-        <div className="w-8 h-8 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[#050505]">
+        <div className="w-8 h-8 rounded-full border-2 border-lime-400 border-t-transparent animate-spin" />
       </div>
     );
   }
 
   return (
-    <main className="min-h-screen px-4 py-6 animate-fade-in pb-24 bg-[#09120F] text-zinc-100 selection:bg-emerald-500/30">
+    <main className="min-h-screen px-4 py-6 animate-fade-in pb-24 bg-[#050505] text-zinc-100 selection:bg-lime-400/30">
       
       {/* Header */}
       <div className="flex items-center gap-3 mb-6 px-1">
@@ -143,14 +143,14 @@ export default function HistoryPage() {
           <div className="text-red-400 bg-red-500/10 p-4 rounded-xl border border-red-500/20 mb-4 max-w-sm mx-auto text-sm">
             {error}
           </div>
-          <button onClick={() => window.location.reload()} className="text-amber-400 text-xs font-bold underline">
+          <button onClick={() => window.location.reload()} className="text-lime-400 text-xs font-bold underline">
             Try Again
           </button>
         </div>
       ) : (
         <>
           {/* Filters */}
-          <div className="flex bg-[#11241E] p-1.5 rounded-2xl border border-emerald-500/20 mb-6">
+          <div className="flex bg-[#111411] p-1.5 rounded-2xl border border-lime-400/20 mb-6">
             {([
               { k: 'all', label: 'All' },
               { k: 'deposits', label: 'Deposits' },
@@ -162,8 +162,8 @@ export default function HistoryPage() {
                 onClick={() => setFilter(f.k as Filter)}
                 className={`flex-1 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-wider transition ${
                   filter === f.k
-                    ? 'bg-gradient-to-r from-emerald-600 to-emerald-800 text-white shadow-[0_0_15px_rgba(16,185,129,0.3)]'
-                    : 'text-zinc-500 hover:text-emerald-400'
+                    ? 'bg-gradient-to-r from-lime-400 to-lime-500 text-black shadow-[0_0_15px_rgba(163,230,53,0.3)]'
+                    : 'text-zinc-500 hover:text-lime-400'
                 }`}
               >
                 {f.label}
@@ -196,12 +196,12 @@ export default function HistoryPage() {
                 return (
                   <div
                     key={t.id}
-                    className="bg-[#11241E] border border-emerald-500/20 rounded-2xl p-4 flex items-center gap-4 shadow-lg group hover:border-amber-500/30 transition"
+                    className="bg-[#111411] border border-lime-400/20 rounded-2xl p-4 flex items-center gap-4 shadow-lg group hover:border-lime-400/50 transition"
                   >
                     {/* Icon */}
                     <div className={`w-10 h-10 rounded-xl border flex items-center justify-center font-bold text-lg ${
                       credit 
-                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 shadow-[0_0_10px_rgba(16,185,129,0.1)]' 
+                        ? 'bg-lime-400/10 text-lime-400 border-lime-400/20 shadow-[0_0_10px_rgba(163,230,53,0.1)]' 
                         : 'bg-red-500/10 text-red-400 border-red-500/20 shadow-[0_0_10px_rgba(239,68,68,0.1)]'
                     }`}>
                       {credit ? '↓' : '↑'}
@@ -221,11 +221,11 @@ export default function HistoryPage() {
                     
                     {/* Amount & Status */}
                     <div className="text-right">
-                      <div className={`text-sm font-black tracking-wider ${credit ? 'text-emerald-400' : 'text-red-400'}`}>
+                      <div className={`text-sm font-black tracking-wider ${credit ? 'text-lime-400' : 'text-red-400'}`}>
                         {credit ? '+' : '−'}{Number(t.amount).toLocaleString()}
                       </div>
                       <div className={`text-[9px] font-bold uppercase mt-1 tracking-wider ${
-                        t.status === 'completed' ? 'text-emerald-500' :
+                        t.status === 'completed' ? 'text-lime-500' :
                         t.status === 'pending' ? 'text-amber-400' :
                         'text-red-500'
                       }`}>
