@@ -4,7 +4,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { verifySession, SESSION_COOKIE } from '@/lib/auth';
 import { convertFromUGX } from '@/lib/currency';
 
-const BASE_MIN_WITHDRAW_UGX = 3000; 
+const BASE_MIN_WITHDRAW_UGX = 5000; 
 
 export async function POST(req: NextRequest) {
   try {
