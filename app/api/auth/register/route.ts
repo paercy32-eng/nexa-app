@@ -5,8 +5,8 @@ import { convertFromUGX } from '@/lib/currency';
 
 function generateReferralCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  // 👈 CHANGED TO VASL- FOR VASELINE
-  let code = 'VASL-'; 
+  // 👈 UPDATED TO SPIRO-
+  let code = 'SPIRO-'; 
   for (let i = 0; i < 5; i++) {
     code += chars.charAt(Math.floor(Math.random() * chars.length));
   }
@@ -51,11 +51,11 @@ export async function POST(req: NextRequest) {
     const newCode = generateReferralCode();
     const defaultName = 'User ' + cleanPhone.slice(-4);
 
-    // 🚨 THE CONVERSION LOGIC
+    // 🚨 THE CONVERSION LOGIC — Welcome Bonus = 3000 UGX
     const userCurrency = currency || 'UGX';
-    const localWelcomeBonus = convertFromUGX(2000, userCurrency);
+    const localWelcomeBonus = convertFromUGX(3000, userCurrency);
     
-    console.log(`🚨 CONVERTING: 2000 UGX to ${userCurrency} = ${localWelcomeBonus}`);
+    console.log(`🚨 CONVERTING: 3000 UGX to ${userCurrency} = ${localWelcomeBonus}`);
 
     const { data: newUser, error: insertErr } = await supabaseAdmin
       .from('users')
@@ -72,7 +72,6 @@ export async function POST(req: NextRequest) {
       .select('id, name, phone, referral_code, currency')
       .single();
 
-    // 👈 UPDATED ERROR HANDLING TO SHOW EXACT ERROR
     if (insertErr || !newUser) {
       console.error("DATABASE INSERT ERROR:", insertErr);
       return NextResponse.json({ error: insertErr?.message || 'Failed to create account.' }, { status: 500 });
@@ -99,6 +98,7 @@ export async function POST(req: NextRequest) {
 
     return res;
   } catch (err) {
+    console.error('Register error:', err);
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
   }
 }
