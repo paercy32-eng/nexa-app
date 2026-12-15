@@ -32,7 +32,6 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   
-  // 👈 Default to UG
   const [activeCountry, setActiveCountry] = useState('UG');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -57,7 +56,6 @@ export default function AdminUsersPage() {
     loadUsers();
   }, [router]);
 
-  // Filter users based on country AND phone number search
   const filteredUsers = users.filter(u => {
     const matchesCountry = activeCountry === 'ALL' || u.country === activeCountry;
     const matchesSearch = u.phone.includes(searchQuery);
@@ -97,7 +95,7 @@ export default function AdminUsersPage() {
           </div>
         </div>
 
-        {/* Country Tabs (Only Uganda now) */}
+        {/* Country Tabs */}
         <div className="flex gap-2 px-4 pb-3 scrollbar-hide">
           {COUNTRIES.map((c) => (
             <button
@@ -231,7 +229,7 @@ function UserDetailModal({ userId, onClose, onRefresh }: { userId: string, onClo
         setMsg('✓ Action successful');
         setTimeout(() => {
           setMsg('');
-          loadDetails(); // Reload data to show changes
+          loadDetails();
         }, 1500);
       }
     } catch {
@@ -295,6 +293,15 @@ function UserDetailModal({ userId, onClose, onRefresh }: { userId: string, onClo
           <div className="bg-slate-800 border border-slate-700 p-3 rounded-xl">
             <div className="text-[9px] text-slate-500 font-bold uppercase">Direct Referrals</div>
             <div className="text-white font-bold text-sm mt-1">{referrals?.length || 0}</div>
+          </div>
+          {/* 👈 NEW: Spin stats */}
+          <div className="bg-slate-800 border border-amber-500/30 p-3 rounded-xl">
+            <div className="text-[9px] text-slate-500 font-bold uppercase">Total Used to Spin</div>
+            <div className="text-amber-400 font-bold text-sm mt-1">{user.currency} {Number(user.total_used_to_spin || 0).toLocaleString()}</div>
+          </div>
+          <div className="bg-slate-800 border border-emerald-500/30 p-3 rounded-xl">
+            <div className="text-[9px] text-slate-500 font-bold uppercase">Total Earned from Spins</div>
+            <div className="text-emerald-400 font-bold text-sm mt-1">{user.currency} {Number(user.total_earned_from_spins || 0).toLocaleString()}</div>
           </div>
         </div>
 
@@ -369,4 +376,4 @@ function UserDetailModal({ userId, onClose, onRefresh }: { userId: string, onClo
       </div>
     </div>
   );
-      }
+}
