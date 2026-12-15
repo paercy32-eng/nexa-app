@@ -5,8 +5,8 @@ import './globals.css';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'GAZ Uganda | Premium Assets',
-  description: 'Invest in premium energy assets and grow your wealth daily.',
+  title: 'SPIRO | Electric Mobility',
+  description: 'Invest in electric mobility assets and earn daily.',
 };
 
 export default function RootLayout({
