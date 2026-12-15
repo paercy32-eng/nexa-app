@@ -4,8 +4,8 @@ export const fetchCache = 'force-no-store';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
+import { verifyAdminSession } from '@/lib/auth';
 import { cookies } from 'next/headers';
-import { verifySession } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
   try {
@@ -13,8 +13,8 @@ export async function GET(req: NextRequest) {
     const token = cookieStore.get('nexa_admin_session')?.value;
     if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // 👈 VERIFY ADMIN SESSION
-    const session = await verifySession(token);
+    // 👈 ADMIN-ONLY VERIFICATION
+    const session = await verifyAdminSession(token);
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { searchParams } = new URL(req.url);
@@ -24,7 +24,8 @@ export async function GET(req: NextRequest) {
     if (status !== 'all') query = query.eq('status', status);
 
     const { data, error } = await query.order('created_at', { ascending: false });
-    if (error) return NextResponse.json({ error: 'Failed to load deposits' }, { status: 500 });
+
+    if (error) return NextResponse.json({ error: 'Failed to load' }, { status: 500 });
 
     const userIds = Array.from(new Set((data ?? []).map((d) => d.user_id)));
     const userMap: Record<string, { name: string; phone: string; country: string }> = {};
@@ -34,7 +35,6 @@ export async function GET(req: NextRequest) {
         .from('users')
         .select('id, name, phone, country')
         .in('id', userIds);
-
       (users ?? []).forEach((u) => {
         userMap[u.id] = { name: u.name, phone: u.phone, country: u.country };
       });
@@ -60,8 +60,8 @@ export async function POST(req: NextRequest) {
     const token = cookieStore.get('nexa_admin_session')?.value;
     if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // 👈 VERIFY ADMIN SESSION
-    const session = await verifySession(token);
+    // 👈 ADMIN-ONLY VERIFICATION
+    const session = await verifyAdminSession(token);
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { depositId, action } = await req.json();
@@ -81,15 +81,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: `Already ${deposit.status}` }, { status: 400 });
     }
 
-    // APPROVE
     if (action === 'approve') {
-      // 1. Mark deposit completed
       await supabaseAdmin
         .from('deposits')
         .update({ status: 'completed' })
         .eq('id', depositId);
 
-      // 2. Credit user balance + total_deposited
       const { data: user } = await supabaseAdmin
         .from('users')
         .select('balance, total_deposited')
@@ -104,7 +101,6 @@ export async function POST(req: NextRequest) {
         .update({ balance: newBalance, total_deposited: newTotal })
         .eq('id', deposit.user_id);
 
-      // 3. Update transaction log
       await supabaseAdmin
         .from('transactions')
         .update({ status: 'completed' })
@@ -114,7 +110,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, status: 'completed' });
     }
 
-    // REJECT
     if (action === 'reject') {
       await supabaseAdmin
         .from('deposits')
