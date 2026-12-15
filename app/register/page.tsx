@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
 const COUNTRIES = [
-  { code: 'UG', name: 'Uganda', dial: '+256', currency: 'UGX', flag: '🇺🇬', placeholder: '700123456' },
+  { code: 'UG', name: 'Uganda', dial: '+256', currency: 'UGX', flag: '🇺🇬' },
 ];
 
 function RegisterForm() {
@@ -76,25 +76,23 @@ function RegisterForm() {
   return (
     <main className="relative min-h-screen flex flex-col justify-center items-center px-5 py-10 overflow-hidden bg-[#050505] selection:bg-lime-400/30">
 
-      {/* ⚡ Full-screen background image */}
+      {/* Full-screen background */}
       <img
         src="/file_00000000551882088a4da63051494500.png"
         alt="Spiro"
         className="fixed inset-0 w-full h-full object-cover z-0 opacity-90"
       />
 
-      {/* Dark dramatic overlays */}
+      {/* Dark overlay + lime glows */}
       <div className="fixed inset-0 bg-gradient-to-b from-black/70 via-black/60 to-black z-[1]" />
       <div className="fixed inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(163,230,53,0.18),transparent_45%)] z-[2]" />
       <div className="fixed inset-0 bg-[radial-gradient(circle_at_80%_80%,rgba(163,230,53,0.12),transparent_50%)] z-[2]" />
-
-      {/* Floating glow orbs */}
       <div className="fixed top-10 -left-10 w-40 h-40 bg-lime-400/20 blur-3xl rounded-full z-[2] animate-pulse" />
       <div className="fixed bottom-10 -right-10 w-52 h-52 bg-lime-400/15 blur-3xl rounded-full z-[2]" />
 
       <div className="relative z-10 w-full max-w-md">
 
-        {/* Brand Lockup */}
+        {/* Brand */}
         <div className="text-center mb-6">
           <div className="inline-flex items-center gap-2 bg-lime-400/10 border border-lime-400/30 rounded-full px-4 py-1.5 mb-4 backdrop-blur-md">
             <span className="w-2 h-2 rounded-full bg-lime-400 animate-pulse" />
@@ -107,30 +105,13 @@ function RegisterForm() {
           </h1>
         </div>
 
-        {/* Welcome Bonus Ribbon */}
-        <div className="flex items-center justify-between bg-gradient-to-r from-lime-400/15 via-lime-400/10 to-transparent border border-lime-400/30 rounded-2xl px-4 py-3 mb-4 backdrop-blur-md">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-lime-400 text-black flex items-center justify-center font-black text-base">
-              🎁
-            </div>
-            <div>
-              <div className="text-[10px] text-lime-300 font-black uppercase tracking-widest">Welcome Bonus</div>
-              <div className="text-sm font-black text-white">UGX 3,000 instantly</div>
-            </div>
-          </div>
-          <div className="w-2 h-2 rounded-full bg-lime-400 animate-pulse" />
-        </div>
-
         {/* Glass Card */}
         <div className="relative bg-black/55 backdrop-blur-2xl border border-lime-400/25 rounded-3xl p-6 shadow-[0_0_60px_rgba(163,230,53,0.12)]">
           <div className="absolute top-0 left-6 right-6 h-px bg-gradient-to-r from-transparent via-lime-400/60 to-transparent" />
 
-          <div className="mb-6">
-            <h2 className="text-2xl font-black text-white tracking-tight">Create Account</h2>
-            <p className="text-[11px] text-zinc-400 mt-0.5">Join SPIRO in less than a minute</p>
-          </div>
+          <h2 className="text-2xl font-black text-white tracking-tight mb-6">Create Account</h2>
 
-          <form onSubmit={handleSubmit} className="space-y-3">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
             {/* Phone */}
             <div>
               <label className="block text-[10px] text-zinc-400 font-bold mb-1.5 uppercase tracking-[0.15em]">
@@ -152,8 +133,8 @@ function RegisterForm() {
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').replace(/^0+/, ''))}
-                  placeholder="700 123 456"
-                  className="w-full bg-transparent px-4 py-4 text-white placeholder-zinc-500 focus:outline-none text-sm font-medium tracking-wider"
+                  placeholder="Enter Username Number"
+                  className="w-full bg-transparent px-4 py-4 text-white placeholder-zinc-500 focus:outline-none text-sm font-medium"
                   required
                 />
               </div>
@@ -175,7 +156,7 @@ function RegisterForm() {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Min 6 characters"
+                  placeholder="Enter password"
                   className="w-full bg-transparent px-4 py-4 text-white placeholder-zinc-500 focus:outline-none pr-12 text-sm font-medium"
                   required
                 />
@@ -219,7 +200,7 @@ function RegisterForm() {
             {/* Referral */}
             <div>
               <label className="block text-[10px] text-zinc-400 font-bold mb-1.5 uppercase tracking-[0.15em]">
-                Invitation Code <span className="text-zinc-600">(optional)</span>
+                Invitation Code (Optional)
               </label>
               <div className="flex items-center bg-white/5 border border-white/10 rounded-2xl focus-within:border-lime-400 focus-within:shadow-[0_0_0_3px_rgba(163,230,53,0.12)] transition">
                 <div className="pl-4 text-lime-400/80">
@@ -235,8 +216,8 @@ function RegisterForm() {
                   type="text"
                   value={referralCode}
                   onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-                  placeholder="e.g. SPIRO-ABCDE"
-                  className="w-full bg-transparent px-4 py-4 text-white placeholder-zinc-500 focus:outline-none text-sm font-medium tracking-wider uppercase"
+                  placeholder="Enter invitation code"
+                  className="w-full bg-transparent px-4 py-4 text-white placeholder-zinc-500 focus:outline-none text-sm font-medium uppercase"
                 />
               </div>
             </div>
@@ -252,25 +233,16 @@ function RegisterForm() {
               disabled={loading}
               className="w-full bg-gradient-to-r from-lime-400 to-lime-500 hover:from-lime-300 hover:to-lime-400 text-black font-black py-4 rounded-2xl active:scale-[0.98] transition text-sm mt-2 shadow-[0_0_30px_rgba(163,230,53,0.45)] tracking-[0.15em] uppercase"
             >
-              {loading ? 'Creating account…' : 'Register'}
+              {loading ? 'REGISTERING…' : 'REGISTER'}
             </button>
           </form>
 
-          <div className="relative my-5">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-white/10"></div>
-            </div>
-            <div className="relative flex justify-center text-[10px] uppercase tracking-widest">
-              <span className="bg-black/60 px-3 text-zinc-500">or</span>
-            </div>
+          <div className="mt-6 text-center text-sm text-zinc-300 font-medium">
+            Already have an account?{' '}
+            <Link href="/login" className="text-lime-400 font-bold hover:text-lime-300 transition">
+              Log In
+            </Link>
           </div>
-
-          <Link
-            href="/login"
-            className="block w-full text-center border border-lime-400/30 bg-lime-400/5 hover:bg-lime-400/10 text-lime-300 font-bold py-3.5 rounded-2xl text-xs uppercase tracking-widest transition"
-          >
-            Already have an account? Log In
-          </Link>
         </div>
       </div>
     </main>
