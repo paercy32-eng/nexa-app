@@ -6,7 +6,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { verifySession, SESSION_COOKIE } from '@/lib/auth';
 import { convertFromUGX } from '@/lib/currency';
 
-const BASE_MIN_DEPOSIT_UGX = 15000;
+const BASE_MIN_DEPOSIT_UGX = 500;
 
 // ✅ Formats Ugandan numbers to exactly 13 chars: +256XXXXXXXXX
 function formatUgandaPhone(input: string): string | null {
@@ -22,7 +22,6 @@ function formatUgandaPhone(input: string): string | null {
 function detectUgandaProvider(formattedPhone: string): 'airtel' | 'mtn' {
   const local = formattedPhone.replace('+256', '');
   const prefix = local.slice(0, 2);
-  // Airtel Uganda prefixes: 70, 74, 75. Everything else -> MTN
   return ['70', '74', '75'].includes(prefix) ? 'airtel' : 'mtn';
 }
 
@@ -134,7 +133,7 @@ export async function POST(req: NextRequest) {
           type: 'COLLECTION',
           amount: amountToPrompt,
           currency: 'UGX',
-          phoneNumber: formattedPhone, // Exactly +256XXXXXXXXX (13 chars)
+          phoneNumber: formattedPhone,
           provider: provider,
           reference: reference,
           description: `SPIRO Deposit`
