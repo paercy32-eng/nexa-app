@@ -9,32 +9,27 @@ type Product = {
   image_url?: string | null;
 };
 
-// ⚡ SPIRO Electric Mobility images (matched by product keywords)
-const getProductImage = (name: string, image_url?: string | null) => {
-  // Admin-uploaded image always takes priority
+// ⚡ SPIRO Motorcycle-only images
+const MOTORCYCLE_IMAGES = [
+  'https://images.unsplash.com/photo-1558981806-ec527fa84c39?q=80&w=600&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?q=80&w=600&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1558980664-10e7170b5df9?q=80&w=600&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1571068316344-75bc76f77890?q=80&w=600&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?q=80&w=600&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?q=80&w=600&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1609630875171-b1321377ee65?q=80&w=600&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1449426468159-d96dbf08f19f?q=80&w=600&auto=format&fit=crop',
+];
+
+// Stable index picker based on product name so each product keeps the same bike image
+function getMotorcycleImage(name: string, image_url?: string | null) {
   if (image_url) return image_url;
-
-  const n = name.toLowerCase();
-
-  if (n.includes('charger')) return 'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?q=80&w=600&auto=format&fit=crop';
-  if (n.includes('helmet') || n.includes('gear')) return 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?q=80&w=600&auto=format&fit=crop';
-  if (n.includes('battery cell') || n.includes('lithium')) return 'https://images.unsplash.com/photo-1592833159155-c62df1b65634?q=80&w=600&auto=format&fit=crop';
-  if (n.includes('controller')) return 'https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=600&auto=format&fit=crop';
-  if (n.includes('battery pack')) return 'https://images.unsplash.com/photo-1606016159991-dfe4f2746ad5?q=80&w=600&auto=format&fit=crop';
-  if (n.includes('solar')) return 'https://images.unsplash.com/photo-1509391366360-2e959784a276?q=80&w=600&auto=format&fit=crop';
-  if (n.includes('starter share') || n.includes('starter')) return 'https://images.unsplash.com/photo-1571068316344-75bc76f77890?q=80&w=600&auto=format&fit=crop';
-  if (n.includes('dual battery') || n.includes('station')) return 'https://images.unsplash.com/photo-1617788138017-80ad40651399?q=80&w=600&auto=format&fit=crop';
-  if (n.includes('fast-charge') || n.includes('fast charge')) return 'https://images.unsplash.com/photo-1593941707882-a5bba14938c7?q=80&w=600&auto=format&fit=crop';
-  if (n.includes('rider')) return 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?q=80&w=600&auto=format&fit=crop';
-  if (n.includes('long range')) return 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?q=80&w=600&auto=format&fit=crop';
-  if (n.includes('fleet')) return 'https://images.unsplash.com/photo-1558980664-10e7170b5df9?q=80&w=600&auto=format&fit=crop';
-  if (n.includes('motorcycle') || n.includes('standard') || n.includes('bike')) {
-    return 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?q=80&w=600&auto=format&fit=crop';
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = (hash + name.charCodeAt(i)) % MOTORCYCLE_IMAGES.length;
   }
-
-  // Default electric mobility image
-  return 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?q=80&w=600&auto=format&fit=crop';
-};
+  return MOTORCYCLE_IMAGES[hash];
+}
 
 export default function ProductCard({
   product,
@@ -47,13 +42,13 @@ export default function ProductCard({
   onRent: (p: Product) => void;
   loading?: boolean;
 }) {
-  const productImage = getProductImage(product.name, product.image_url);
+  const productImage = getMotorcycleImage(product.name, product.image_url);
   const totalReturn = Number(product.daily_return) * product.cycle_days;
 
   return (
     <div className="relative flex flex-row items-stretch bg-[#111411] border border-lime-400/20 rounded-2xl overflow-hidden shadow-[0_4px_20px_rgba(0,0,0,0.6)] transition-all duration-300 hover:border-lime-400/60 hover:shadow-[0_0_20px_rgba(163,230,53,0.15)] group">
 
-      {/* Left: Image */}
+      {/* Left: Motorcycle Image */}
       <div className="relative w-28 shrink-0 overflow-hidden bg-black">
         <img
           src={productImage}
