@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { cookies } from 'next/headers';
-import { verifySession } from '@/lib/auth'; // 👈 Import this!
+import { verifyAdminSession } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
   try {
@@ -10,8 +10,8 @@ export async function GET(req: NextRequest) {
     const token = cookieStore.get('nexa_admin_session')?.value;
     if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // 👈 VERIFY THE SESSION
-    const session = await verifySession(token);
+    // 👈 FIX: admin routes must use verifyAdminSession
+    const session = await verifyAdminSession(token);
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { data, error } = await supabaseAdmin
@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
       .order('created_at', { ascending: false });
 
     if (error) throw error;
-    
+
     return NextResponse.json({ users: data ?? [] });
   } catch (err) {
     return NextResponse.json({ error: 'Server error' }, { status: 500 });
@@ -33,8 +33,7 @@ export async function POST(req: NextRequest) {
     const token = cookieStore.get('nexa_admin_session')?.value;
     if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // 👈 VERIFY THE SESSION
-    const session = await verifySession(token);
+    const session = await verifyAdminSession(token);
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { action, userId, amount, reason, productId } = await req.json();
@@ -52,16 +51,17 @@ export async function POST(req: NextRequest) {
     if (action === 'adjust') {
       const { data: user } = await supabaseAdmin.from('users').select('balance').eq('id', userId).single();
       const newBalance = Number(user?.balance || 0) + Number(amount);
-      
+
       await supabaseAdmin.from('users').update({ balance: newBalance }).eq('id', userId);
-      
+
       await supabaseAdmin.from('transactions').insert({
         user_id: userId,
         type: amount > 0 ? 'admin_credit' : 'admin_debit',
         amount: Math.abs(Number(amount)),
         status: 'completed',
-        meta: { reason: reason || 'Admin adjustment' }
+        meta: { reason: reason || 'Admin adjustment' },
       });
+
       return NextResponse.json({ success: true });
     }
 
@@ -76,11 +76,14 @@ export async function POST(req: NextRequest) {
         .maybeSingle();
 
       if (prodErr || !product) {
-        return NextResponse.json({ error: `Product not found: ${prodErr?.message || 'Unknown error'}` }, { status: 404 });
+        return NextResponse.json(
+          { error: `Product not found: ${prodErr?.message || 'Unknown error'}` },
+          { status: 404 }
+        );
       }
 
       const startedAt = new Date();
-      const cycleDays = product.cycle_days || 100;
+      const cycleDays = product.cycle_days || 60;
       const expiresAt = new Date(startedAt.getTime() + cycleDays * 24 * 60 * 60 * 1000);
 
       const { error: insertErr } = await supabaseAdmin.from('user_modules').insert({
@@ -96,6 +99,7 @@ export async function POST(req: NextRequest) {
         started_at: startedAt.toISOString(),
         expires_at: expiresAt.toISOString(),
         status: 'active',
+        last_credited_at: startedAt.toISOString(),
       });
 
       if (insertErr) {
