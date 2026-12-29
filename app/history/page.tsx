@@ -44,7 +44,7 @@ export default function HistoryPage() {
         console.error(err);
         setError(err.message || 'Could not load history. Please try again.');
       } finally {
-        setLoading(false); 
+        setLoading(false);
       }
     }
     load();
@@ -79,18 +79,18 @@ export default function HistoryPage() {
 
   function isCredit(type: string): boolean {
     return [
-      'deposit', 
-      'welcome_bonus', 
-      'welcome', 
-      'daily_checkin', 
+      'deposit',
+      'welcome_bonus',
+      'welcome',
+      'daily_checkin',
       'gift_code',
-      'giftcard', 
+      'giftcard',
       'referral_commission',
-      'referral', 
-      'team_reward', 
+      'referral',
+      'team_reward',
       'daily_earning',
-      'rental_earning', 
-      'withdrawal_refund', 
+      'rental_earning',
+      'withdrawal_refund',
       'spin_win',
       'purchase_reward',
       'admin_grant',
@@ -102,16 +102,16 @@ export default function HistoryPage() {
     if (filter === 'all') return true;
     if (filter === 'deposits') return t.type === 'deposit';
     if (filter === 'income') return [
-      'daily_checkin', 
-      'welcome_bonus', 
-      'welcome', 
+      'daily_checkin',
+      'welcome_bonus',
+      'welcome',
       'gift_code',
-      'giftcard', 
+      'giftcard',
       'referral_commission',
-      'referral', 
-      'team_reward', 
+      'referral',
+      'team_reward',
       'daily_earning',
-      'rental_earning', 
+      'rental_earning',
       'spin_win',
       'purchase_reward'
     ].includes(t.type);
@@ -123,15 +123,15 @@ export default function HistoryPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#050505]">
-        <div className="w-8 h-8 rounded-full border-2 border-lime-400 border-t-transparent animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[#0a0705]">
+        <div className="w-8 h-8 rounded-full border-2 border-amber-400 border-t-transparent animate-spin" />
       </div>
     );
   }
 
   return (
-    <main className="min-h-screen px-4 py-6 animate-fade-in pb-24 bg-[#050505] text-zinc-100 selection:bg-lime-400/30">
-      
+    <main className="min-h-screen px-4 py-6 animate-fade-in pb-24 bg-[#0a0705] text-zinc-100 selection:bg-amber-400/30">
+
       {/* Header */}
       <div className="flex items-center gap-3 mb-6 px-1">
         <Link href="/profile" className="text-zinc-500 hover:text-white transition text-xl">←</Link>
@@ -143,14 +143,14 @@ export default function HistoryPage() {
           <div className="text-red-400 bg-red-500/10 p-4 rounded-xl border border-red-500/20 mb-4 max-w-sm mx-auto text-sm">
             {error}
           </div>
-          <button onClick={() => window.location.reload()} className="text-lime-400 text-xs font-bold underline">
+          <button onClick={() => window.location.reload()} className="text-amber-400 text-xs font-bold underline">
             Try Again
           </button>
         </div>
       ) : (
         <>
           {/* Filters */}
-          <div className="flex bg-[#111411] p-1.5 rounded-2xl border border-lime-400/20 mb-6">
+          <div className="flex bg-[#161210] p-1.5 rounded-2xl border border-amber-400/20 mb-6">
             {([
               { k: 'all', label: 'All' },
               { k: 'deposits', label: 'Deposits' },
@@ -162,8 +162,8 @@ export default function HistoryPage() {
                 onClick={() => setFilter(f.k as Filter)}
                 className={`flex-1 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-wider transition ${
                   filter === f.k
-                    ? 'bg-gradient-to-r from-lime-400 to-lime-500 text-black shadow-[0_0_15px_rgba(163,230,53,0.3)]'
-                    : 'text-zinc-500 hover:text-lime-400'
+                    ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-black shadow-[0_0_15px_rgba(251,191,36,0.3)]'
+                    : 'text-zinc-500 hover:text-amber-400'
                 }`}
               >
                 {f.label}
@@ -196,17 +196,17 @@ export default function HistoryPage() {
                 return (
                   <div
                     key={t.id}
-                    className="bg-[#111411] border border-lime-400/20 rounded-2xl p-4 flex items-center gap-4 shadow-lg group hover:border-lime-400/50 transition"
+                    className="bg-[#161210] border border-amber-400/20 rounded-2xl p-4 flex items-center gap-4 shadow-lg group hover:border-amber-400/50 transition"
                   >
                     {/* Icon */}
                     <div className={`w-10 h-10 rounded-xl border flex items-center justify-center font-bold text-lg ${
-                      credit 
-                        ? 'bg-lime-400/10 text-lime-400 border-lime-400/20 shadow-[0_0_10px_rgba(163,230,53,0.1)]' 
+                      credit
+                        ? 'bg-amber-400/10 text-amber-400 border-amber-400/20 shadow-[0_0_10px_rgba(251,191,36,0.1)]'
                         : 'bg-red-500/10 text-red-400 border-red-500/20 shadow-[0_0_10px_rgba(239,68,68,0.1)]'
                     }`}>
                       {credit ? '↓' : '↑'}
                     </div>
-                    
+
                     {/* Details */}
                     <div className="flex-1 min-w-0">
                       <div className="text-xs font-bold text-zinc-200 tracking-wide truncate">
@@ -218,15 +218,15 @@ export default function HistoryPage() {
                         })}
                       </div>
                     </div>
-                    
+
                     {/* Amount & Status */}
                     <div className="text-right">
-                      <div className={`text-sm font-black tracking-wider ${credit ? 'text-lime-400' : 'text-red-400'}`}>
+                      <div className={`text-sm font-black tracking-wider ${credit ? 'text-amber-400' : 'text-red-400'}`}>
                         {credit ? '+' : '−'}{Number(t.amount).toLocaleString()}
                       </div>
                       <div className={`text-[9px] font-bold uppercase mt-1 tracking-wider ${
-                        t.status === 'completed' ? 'text-lime-500' :
-                        t.status === 'pending' ? 'text-amber-400' :
+                        t.status === 'completed' ? 'text-amber-400' :
+                        t.status === 'pending' ? 'text-yellow-400' :
                         'text-red-500'
                       }`}>
                         {t.status}
