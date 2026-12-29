@@ -10,15 +10,15 @@ type Me = {
   total_deposited?: number; total_withdrawn?: number; bound_phone?: string; bound_name?: string;
 };
 
-// 👈 UPDATED SPIRO TELEGRAM LINKS
-const CS_TELEGRAM_LINK = 'https://t.me/aaaaa565800'; 
-const TG_CHANNEL_LINK = 'https://t.me/+4WFnbU4C-_ExNTE0';
+// NUVITA Telegram links
+const CS_TELEGRAM_LINK = 'https://t.me/roo000089ol';
+const TG_CHANNEL_LINK = 'https://t.me/+-sly86QRLz5mOGU0';
 
 export default function ProfilePage() {
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
-  
+
   const [showBindAccount, setShowBindAccount] = useState(false);
   const [bindPhone, setBindPhone] = useState('');
   const [bindName, setBindName] = useState('');
@@ -95,89 +95,144 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#050505]">
-        <div className="w-8 h-8 rounded-full border-2 border-lime-400 border-t-transparent animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[#0a0705]">
+        <div className="w-8 h-8 rounded-full border-2 border-amber-400 border-t-transparent animate-spin" />
       </div>
     );
   }
 
+  const initial = (me?.name || 'N').trim().charAt(0).toUpperCase();
+
   return (
-    <main className="min-h-screen px-4 py-6 animate-fade-in pb-24 bg-[#050505] text-zinc-100 selection:bg-lime-400/30">
-      
+    <main className="min-h-screen px-4 py-6 animate-fade-in pb-24 bg-[#0a0705] text-zinc-100 selection:bg-amber-400/30">
+
       {/* Header */}
-      <div className="flex items-center justify-between mb-8 px-1">
+      <div className="flex items-center justify-between mb-6 px-1">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-gradient-to-br from-lime-400 to-lime-600 border border-lime-400/30 rounded-xl shadow-[0_0_15px_rgba(163,230,53,0.5)] flex items-center justify-center">
-            <span className="text-black font-black text-xl">S</span>
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 border border-amber-400/30 shadow-[0_0_15px_rgba(251,191,36,0.35)] flex items-center justify-center">
+            <span className="text-black font-black text-xl">{initial}</span>
           </div>
           <div>
-            <h1 className="text-xl font-black text-white leading-tight tracking-widest uppercase">SPIRO</h1>
-            <p className="text-[9px] text-lime-400 font-bold tracking-[0.2em] uppercase">Uganda</p>
+            <h1 className="text-lg font-black text-white leading-tight tracking-wider uppercase">
+              {me?.name || 'Nuvita User'}
+            </h1>
+            <p className="text-[10px] text-amber-400 font-bold tracking-[0.2em] uppercase">
+              Nuvita · Premium Biscuits
+            </p>
           </div>
         </div>
-        <div className="text-right">
-          <div className="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">Signed In</div>
-          <div className="text-sm font-bold text-zinc-200">{me?.name}</div>
+        <button
+          onClick={logout}
+          className="w-10 h-10 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 active:scale-95 transition hover:bg-red-500/20"
+          aria-label="Log out"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+
+      {/* Balance Hero */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-[#1c1508] via-[#161210] to-[#0a0705] border border-amber-400/25 rounded-3xl p-6 mb-5 shadow-2xl">
+        <div className="absolute top-0 right-0 w-40 h-40 bg-amber-400/10 blur-3xl rounded-full"></div>
+        <div className="relative z-10">
+          <div className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest mb-1">Available Balance</div>
+          <div className="text-4xl font-black text-white mb-5">
+            <span className="text-lg text-amber-400 mr-1">{me?.currency}</span>
+            {Number(me?.balance || 0).toLocaleString()}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="bg-black/40 border border-amber-400/15 rounded-2xl p-3">
+              <div className="text-[9px] text-zinc-500 font-bold uppercase tracking-wider mb-1">Deposited</div>
+              <div className="text-sm font-black text-amber-400">
+                {me?.currency} {Number(me?.total_deposited || 0).toLocaleString()}
+              </div>
+            </div>
+            <div className="bg-black/40 border border-white/5 rounded-2xl p-3">
+              <div className="text-[9px] text-zinc-500 font-bold uppercase tracking-wider mb-1">Withdrawn</div>
+              <div className="text-sm font-black text-zinc-200">
+                {me?.currency} {Number(me?.total_withdrawn || 0).toLocaleString()}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Balance Card */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-lime-900/30 via-[#111411] to-[#050505] border border-lime-400/20 rounded-3xl p-6 mb-6 shadow-2xl">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-lime-400/10 blur-3xl rounded-full"></div>
-        <div className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest mb-1">Available Balance</div>
-        <div className="text-4xl font-black text-white mb-6">
-          <span className="text-lg text-lime-400 mr-1">{me?.currency}</span>
-          {Number(me?.balance || 0).toLocaleString()}
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="bg-black/40 border border-white/5 rounded-2xl p-3">
-            <div className="text-[9px] text-zinc-500 font-bold uppercase tracking-wider mb-1">Deposited</div>
-            <div className="text-sm font-bold text-lime-400">{me?.currency} {Number(me?.total_deposited || 0).toLocaleString()}</div>
+      {/* Primary Actions: Deposit + Withdraw (big tiles) */}
+      <div className="grid grid-cols-2 gap-3 mb-4">
+        <button
+          onClick={() => setShowRecharge(true)}
+          className="relative overflow-hidden bg-gradient-to-br from-amber-400 to-amber-500 text-black rounded-3xl p-4 text-left active:scale-[0.98] transition shadow-[0_0_20px_rgba(251,191,36,0.25)]"
+        >
+          <div className="w-10 h-10 rounded-2xl bg-black/20 flex items-center justify-center mb-3">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+              <path d="M12 5v14M19 12l-7 7-7-7"/>
+            </svg>
           </div>
-          <div className="bg-black/40 border border-white/5 rounded-2xl p-3">
-            <div className="text-[9px] text-zinc-500 font-bold uppercase tracking-wider mb-1">Withdrawn</div>
-            <div className="text-sm font-bold text-zinc-300">{me?.currency} {Number(me?.total_withdrawn || 0).toLocaleString()}</div>
+          <div className="text-sm font-black uppercase tracking-widest">Deposit</div>
+          <div className="text-[10px] font-bold opacity-70 mt-0.5">Add funds</div>
+        </button>
+
+        <button
+          onClick={() => setShowWithdraw(true)}
+          className="relative overflow-hidden bg-[#161210] border border-amber-400/30 text-white rounded-3xl p-4 text-left active:scale-[0.98] transition hover:border-amber-400/60"
+        >
+          <div className="w-10 h-10 rounded-2xl bg-amber-400/10 border border-amber-400/25 flex items-center justify-center text-amber-400 mb-3">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+              <path d="M12 19V5M5 12l7-7 7 7"/>
+            </svg>
           </div>
-        </div>
+          <div className="text-sm font-black uppercase tracking-widest">Withdraw</div>
+          <div className="text-[10px] font-bold text-amber-400/70 mt-0.5">Cash out</div>
+        </button>
       </div>
 
-      {/* 4 Action Icons */}
-      <div className="grid grid-cols-4 gap-3 mb-6">
-        <button onClick={() => setShowRecharge(true)} className="flex flex-col items-center gap-2 group">
-          <div className="w-14 h-14 rounded-2xl bg-lime-400/10 border border-lime-400/20 flex items-center justify-center text-lime-400 group-hover:bg-lime-400/20 group-active:scale-95 transition shadow-[0_0_15px_rgba(163,230,53,0.1)]">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+      {/* Secondary Links: Service + Channel */}
+      <div className="grid grid-cols-2 gap-3 mb-5">
+        <a
+          href={CS_TELEGRAM_LINK}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="bg-[#161210] border border-amber-400/15 rounded-2xl p-3.5 flex items-center gap-3 active:scale-[0.98] transition hover:border-amber-400/40 group"
+        >
+          <div className="w-9 h-9 rounded-xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-amber-400 shrink-0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>
           </div>
-          <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider group-hover:text-lime-400 transition">Deposit</span>
-        </button>
-        <button onClick={() => setShowWithdraw(true)} className="flex flex-col items-center gap-2 group">
-          <div className="w-14 h-14 rounded-2xl bg-lime-400/10 border border-lime-400/20 flex items-center justify-center text-lime-400 group-hover:bg-lime-400/20 group-active:scale-95 transition shadow-[0_0_15px_rgba(163,230,53,0.1)]">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          <div className="min-w-0">
+            <div className="text-[11px] font-black uppercase tracking-wider text-white group-hover:text-amber-400 transition">Service</div>
+            <div className="text-[9px] text-zinc-500 font-bold truncate">@roo000089ol</div>
           </div>
-          <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider group-hover:text-lime-400 transition">Withdraw</span>
-        </button>
-        
-        <a href={CS_TELEGRAM_LINK} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-2 group">
-          <div className="w-14 h-14 rounded-2xl bg-lime-400/10 border border-lime-400/20 flex items-center justify-center text-lime-400 group-hover:bg-lime-400/20 group-active:scale-95 transition shadow-[0_0_15px_rgba(163,230,53,0.1)]">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-6 h-6"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-          </div>
-          <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider group-hover:text-lime-400 transition">Service</span>
         </a>
-        
-        <a href={TG_CHANNEL_LINK} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center gap-2 group">
-          <div className="w-14 h-14 rounded-2xl bg-lime-400/10 border border-lime-400/20 flex items-center justify-center text-lime-400 group-hover:bg-lime-400/20 group-active:scale-95 transition shadow-[0_0_15px_rgba(163,230,53,0.1)]">
-            <svg viewBox="0 0 24 24" fill="currentColor" className="w-6 h-6">
+
+        <a
+          href={TG_CHANNEL_LINK}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="bg-[#161210] border border-amber-400/15 rounded-2xl p-3.5 flex items-center gap-3 active:scale-[0.98] transition hover:border-amber-400/40 group"
+        >
+          <div className="w-9 h-9 rounded-xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-amber-400 shrink-0">
+            <svg viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
               <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
             </svg>
           </div>
-          <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider group-hover:text-lime-400 transition">Channel</span>
+          <div className="min-w-0">
+            <div className="text-[11px] font-black uppercase tracking-wider text-white group-hover:text-amber-400 transition">Channel</div>
+            <div className="text-[9px] text-zinc-500 font-bold truncate">Updates &amp; news</div>
+          </div>
         </a>
       </div>
 
       {/* Daily Check-in */}
-      <div className="bg-[#111411] border border-lime-400/20 rounded-2xl p-4 mb-4 flex items-center justify-between shadow-lg">
+      <div className="bg-[#161210] border border-amber-400/20 rounded-2xl p-4 mb-4 flex items-center justify-between shadow-lg">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-lime-400/10 border border-lime-400/20 flex items-center justify-center text-lime-400">
-             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          <div className="w-10 h-10 rounded-xl bg-amber-400/10 border border-amber-400/20 flex items-center justify-center text-amber-400">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
           </div>
           <div>
             <div className="text-xs font-bold text-white tracking-wide">Daily Check-in</div>
@@ -188,7 +243,9 @@ export default function ProfilePage() {
           onClick={handleCheckIn}
           disabled={!canCheckIn || checkinLoading}
           className={`px-4 py-2 rounded-lg text-[10px] font-black uppercase tracking-wider transition ${
-            canCheckIn ? 'bg-gradient-to-r from-lime-400 to-lime-500 text-black shadow-[0_0_15px_rgba(163,230,53,0.3)]' : 'bg-zinc-800 text-zinc-500 border border-white/5 cursor-not-allowed'
+            canCheckIn
+              ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-black shadow-[0_0_15px_rgba(251,191,36,0.3)]'
+              : 'bg-zinc-800 text-zinc-500 border border-white/5 cursor-not-allowed'
           }`}
         >
           {checkinLoading ? '...' : canCheckIn ? 'Check In' : 'Claimed'}
@@ -196,46 +253,75 @@ export default function ProfilePage() {
       </div>
 
       {checkinMsg && (
-        <div className="mb-4 text-[10px] text-lime-400 bg-lime-400/10 border border-lime-400/20 rounded-xl px-3 py-2 text-center">{checkinMsg}</div>
+        <div className="mb-4 text-[10px] text-amber-400 bg-amber-400/10 border border-amber-400/20 rounded-xl px-3 py-2 text-center">{checkinMsg}</div>
       )}
 
-      {/* Compact Quick Actions */}
+      {/* Menu */}
       <div className="space-y-2 mb-6">
-        <button onClick={() => router.push('/history')} className="w-full bg-[#111411] border border-lime-400/20 rounded-2xl p-3 flex items-center gap-3 active:scale-[0.99] transition hover:bg-white/5 group">
-          <div className="w-8 h-8 rounded-xl bg-lime-400/10 flex items-center justify-center text-lime-400"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 8v4l3 3"></path><circle cx="12" cy="12" r="9"></circle></svg></div>
+        <button onClick={() => router.push('/history')} className="w-full bg-[#161210] border border-amber-400/15 rounded-2xl p-3.5 flex items-center gap-3 active:scale-[0.99] transition hover:border-amber-400/40 group">
+          <div className="w-8 h-8 rounded-xl bg-amber-400/10 flex items-center justify-center text-amber-400">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 8v4l3 3"></path><circle cx="12" cy="12" r="9"></circle>
+            </svg>
+          </div>
           <span className="text-xs font-bold text-zinc-300 tracking-wide uppercase">Transaction History</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#52525b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ml-auto group-hover:text-white transition"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#52525b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ml-auto group-hover:text-amber-400 transition">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
         </button>
 
-        <button onClick={() => setShowBindAccount(true)} className="w-full bg-[#111411] border border-lime-400/20 rounded-2xl p-3 flex items-center gap-3 active:scale-[0.99] transition hover:bg-white/5 group">
-          <div className="w-8 h-8 rounded-xl bg-lime-400/10 flex items-center justify-center text-lime-400"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></div>
-          <div className="text-left flex-1">
-             <div className="text-xs font-bold text-zinc-300 tracking-wide uppercase">Bind Account</div>
-             <div className="text-[9px] text-zinc-500">{me?.bound_phone ? me.bound_phone : 'Not bound'}</div>
+        <button onClick={() => setShowBindAccount(true)} className="w-full bg-[#161210] border border-amber-400/15 rounded-2xl p-3.5 flex items-center gap-3 active:scale-[0.99] transition hover:border-amber-400/40 group">
+          <div className="w-8 h-8 rounded-xl bg-amber-400/10 flex items-center justify-center text-amber-400">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
           </div>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#52525b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ml-auto group-hover:text-white transition"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          <div className="text-left flex-1">
+            <div className="text-xs font-bold text-zinc-300 tracking-wide uppercase">Bind Account</div>
+            <div className="text-[9px] text-zinc-500">{me?.bound_phone ? me.bound_phone : 'Not bound'}</div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#52525b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ml-auto group-hover:text-amber-400 transition">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
         </button>
 
-        <button onClick={() => setShowGiftCode(true)} className="w-full bg-[#111411] border border-lime-400/20 rounded-2xl p-3 flex items-center gap-3 active:scale-[0.99] transition hover:bg-white/5 group">
-          <div className="w-8 h-8 rounded-xl bg-lime-400/10 flex items-center justify-center text-lime-400"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 12 20 22 4 22 4 12"></polyline><rect x="2" y="7" width="20" height="5"></rect><line x1="12" y1="22" x2="12" y2="7"></line><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path></svg></div>
-          <div className="text-left flex-1">
-             <div className="text-xs font-bold text-zinc-300 tracking-wide uppercase">Redeem Gift Code</div>
-             <div className="text-[9px] text-zinc-500">Win up to 700 UGX</div>
+        <button onClick={() => setShowGiftCode(true)} className="w-full bg-[#161210] border border-amber-400/15 rounded-2xl p-3.5 flex items-center gap-3 active:scale-[0.99] transition hover:border-amber-400/40 group">
+          <div className="w-8 h-8 rounded-xl bg-amber-400/10 flex items-center justify-center text-amber-400">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 12 20 22 4 22 4 12"></polyline>
+              <rect x="2" y="7" width="20" height="5"></rect>
+              <line x1="12" y1="22" x2="12" y2="7"></line>
+              <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
+              <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
+            </svg>
           </div>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#52525b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ml-auto group-hover:text-white transition"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          <div className="text-left flex-1">
+            <div className="text-xs font-bold text-zinc-300 tracking-wide uppercase">Redeem Gift Code</div>
+            <div className="text-[9px] text-zinc-500">Win up to 700 UGX</div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#52525b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ml-auto group-hover:text-amber-400 transition">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
         </button>
       </div>
 
-      {/* Log out */}
+      {/* Logout */}
       <button onClick={logout} className="w-full bg-red-500/5 border border-red-500/10 rounded-2xl p-4 flex items-center justify-center gap-2 active:scale-[0.98] transition hover:bg-red-500/10 group">
-        <div className="w-6 h-6 rounded-lg bg-red-500/10 flex items-center justify-center text-red-400 group-hover:scale-110 transition"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg></div>
+        <div className="w-6 h-6 rounded-lg bg-red-500/10 flex items-center justify-center text-red-400 group-hover:scale-110 transition">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </div>
         <div className="text-[10px] font-bold text-red-400 uppercase tracking-widest">Log out</div>
       </button>
 
       {/* Modals */}
       {showBindAccount && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto" onClick={() => setShowBindAccount(false)}>
-          <div className="w-full max-w-md bg-[#111411] border border-lime-400/30 rounded-3xl p-6 shadow-2xl my-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-md bg-[#161210] border border-amber-400/30 rounded-3xl p-6 shadow-2xl my-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-start mb-6">
               <div>
                 <div className="text-xl font-black text-white">Bind Wallet</div>
@@ -243,18 +329,18 @@ export default function ProfilePage() {
               </div>
               <button onClick={() => setShowBindAccount(false)} className="text-zinc-500 hover:text-white transition text-2xl leading-none">×</button>
             </div>
-            
+
             <form onSubmit={handleBindAccount} className="space-y-4">
               <div>
                 <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Mobile Money Number</label>
-                <input type="tel" value={bindPhone} onChange={(e) => setBindPhone(e.target.value)} placeholder="0700123456" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white focus:outline-none focus:border-lime-400 transition" required />
+                <input type="tel" value={bindPhone} onChange={(e) => setBindPhone(e.target.value)} placeholder="0700123456" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white focus:outline-none focus:border-amber-400 transition" required />
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Full Registered Name</label>
-                <input type="text" value={bindName} onChange={(e) => setBindName(e.target.value)} placeholder="As registered on mobile money" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white focus:outline-none focus:border-lime-400 transition" required />
+                <input type="text" value={bindName} onChange={(e) => setBindName(e.target.value)} placeholder="As registered on mobile money" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white focus:outline-none focus:border-amber-400 transition" required />
               </div>
-              {bindMsg && <div className="text-lime-300 bg-lime-400/10 border border-lime-400/20 rounded-xl px-4 py-3 text-sm">{bindMsg}</div>}
-              <button type="submit" className="w-full bg-gradient-to-r from-lime-400 to-lime-500 text-black font-bold py-4 rounded-xl mt-4 shadow-[0_0_15px_rgba(163,230,53,0.2)] disabled:opacity-50" disabled={bindLoading}>
+              {bindMsg && <div className="text-amber-300 bg-amber-400/10 border border-amber-400/20 rounded-xl px-4 py-3 text-sm">{bindMsg}</div>}
+              <button type="submit" className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-4 rounded-xl mt-4 shadow-[0_0_15px_rgba(251,191,36,0.2)] disabled:opacity-50" disabled={bindLoading}>
                 {bindLoading ? 'Saving…' : 'Bind Account'}
               </button>
             </form>
@@ -264,9 +350,9 @@ export default function ProfilePage() {
       )}
 
       {showGiftCode && <GiftCodeModal onClose={() => setShowGiftCode(false)} onSuccess={async () => { await loadMe(); setShowGiftCode(false); }} />}
-      
+
       {showRecharge && <RechargeModal currency={me?.currency || 'UGX'} onClose={() => setShowRecharge(false)} onSuccess={async () => { await loadMe(); setShowRecharge(false); }} />}
-      
+
       {showWithdraw && <WithdrawModal balance={me?.balance ?? 0} currency={me?.currency || 'UGX'} onClose={() => setShowWithdraw(false)} onSuccess={async () => { await loadMe(); setShowWithdraw(false); }} />}
 
       <BottomNav />
@@ -275,7 +361,7 @@ export default function ProfilePage() {
 }
 
 // ==========================================
-// GIFT CODE MODAL 
+// GIFT CODE MODAL
 // ==========================================
 function GiftCodeModal({ onClose, onSuccess }: { onClose: () => void, onSuccess: () => void }) {
   const [code, setCode] = useState('');
@@ -300,21 +386,21 @@ function GiftCodeModal({ onClose, onSuccess }: { onClose: () => void, onSuccess:
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-sm bg-[#111411] border border-lime-400/30 rounded-3xl p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-sm bg-[#161210] border border-amber-400/30 rounded-3xl p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-start mb-6">
           <div>
             <div className="text-xl font-black text-white flex items-center gap-2">
-              <span className="text-lime-400">🎁</span> Gift Code
+              <span className="text-amber-400">🎁</span> Gift Code
             </div>
           </div>
           <button onClick={onClose} className="text-zinc-500 hover:text-white transition text-2xl leading-none">×</button>
         </div>
         <form onSubmit={submit} className="space-y-4">
           <div>
-            <input type="text" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Enter gift code" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-center text-white font-bold tracking-widest text-lg focus:outline-none focus:border-lime-400 transition uppercase" required />
+            <input type="text" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Enter gift code" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-center text-white font-bold tracking-widest text-lg focus:outline-none focus:border-amber-400 transition uppercase" required />
           </div>
-          {msg && <div className={`text-xs p-3 rounded-lg border text-center font-bold ${msg.ok ? 'bg-lime-400/10 border-lime-400/20 text-lime-400' : 'bg-red-500/10 border-red-500/20 text-red-400'}`}>{msg.text}</div>}
-          <button type="submit" disabled={loading || msg?.ok} className="w-full bg-gradient-to-r from-lime-400 to-lime-500 text-black font-bold py-4 rounded-xl shadow-[0_0_15px_rgba(163,230,53,0.3)] disabled:opacity-50">
+          {msg && <div className={`text-xs p-3 rounded-lg border text-center font-bold ${msg.ok ? 'bg-amber-400/10 border-amber-400/20 text-amber-400' : 'bg-red-500/10 border-red-500/20 text-red-400'}`}>{msg.text}</div>}
+          <button type="submit" disabled={loading || msg?.ok} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-4 rounded-xl shadow-[0_0_15px_rgba(251,191,36,0.3)] disabled:opacity-50">
             {loading ? 'Checking...' : 'Redeem Code'}
           </button>
         </form>
@@ -327,14 +413,13 @@ function GiftCodeModal({ onClose, onSuccess }: { onClose: () => void, onSuccess:
 // RECHARGE (DEPOSIT) MODAL - MIN 500
 // ==========================================
 function RechargeModal({ currency, onClose, onSuccess }: any) {
-  // 👈 UPDATED MINIMUM DEPOSIT TO 500
   const minDeposit = convertFromUGX(500, currency);
-  
+
   const [amount, setAmount] = useState(String(minDeposit));
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState('');
-  
+
   const [sent, setSent] = useState(false);
   const [reference, setReference] = useState('');
   const [txId, setTxId] = useState('');
@@ -347,22 +432,22 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
       return;
     }
 
-    setLoading(true); 
+    setLoading(true);
     setMsg('');
     try {
       const res = await fetch('/api/deposits/create', {
-        method: 'POST', 
-        headers: { 'Content-Type': 'application/json' }, 
-        body: JSON.stringify({ 
-          amount: Number(amount), 
-          phone, 
-          method: currency === 'UGX' ? 'pesajet' : 'manual' 
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: Number(amount),
+          phone,
+          method: currency === 'UGX' ? 'pesajet' : 'manual'
         }),
       });
       const data = await res.json();
-      
-      if (!res.ok) { 
-        setMsg(data.error); 
+
+      if (!res.ok) {
+        setMsg(data.error);
       } else {
         if (currency === 'UGX') {
           setReference(data.reference);
@@ -373,10 +458,10 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
           setSent(true);
         }
       }
-    } catch { 
-      setMsg('Something went wrong.'); 
-    } finally { 
-      setLoading(false); 
+    } catch {
+      setMsg('Something went wrong.');
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -384,27 +469,27 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
     let count = 0;
     const interval = setInterval(async () => {
       count++; setPollCount(count);
-      
-      if (count >= 40) { 
-        clearInterval(interval); 
-        onClose(); 
-        return; 
+
+      if (count >= 40) {
+        clearInterval(interval);
+        onClose();
+        return;
       }
-      
+
       try {
-        const res = await fetch('/api/deposits/verify', { 
-          method: 'POST', 
-          headers: { 'Content-Type': 'application/json' }, 
-          body: JSON.stringify({ reference: ref, transactionId }) 
+        const res = await fetch('/api/deposits/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reference: ref, transactionId })
         });
         const data = await res.json();
-        if (data.status === 'completed') { 
-          clearInterval(interval); 
-          onSuccess(); 
-        } else if (data.status === 'failed') { 
-          clearInterval(interval); 
-          setMsg('Payment failed or expired. Please try again.'); 
-          setSent(false); 
+        if (data.status === 'completed') {
+          clearInterval(interval);
+          onSuccess();
+        } else if (data.status === 'failed') {
+          clearInterval(interval);
+          setMsg('Payment failed or expired. Please try again.');
+          setSent(false);
         }
       } catch (e) {}
     }, 3000);
@@ -412,26 +497,26 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto" onClick={onClose}>
-      <div className="w-full max-w-md bg-[#111411] border border-lime-400/30 rounded-3xl p-6 shadow-2xl my-auto pb-8" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-md bg-[#161210] border border-amber-400/30 rounded-3xl p-6 shadow-2xl my-auto pb-8" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-6">
           <div className="text-xl font-black text-white">Deposit Funds</div>
           <button onClick={onClose} className="text-zinc-500 hover:text-white transition text-2xl leading-none">×</button>
         </div>
-        
+
         {!sent ? (
           <form onSubmit={submit} className="space-y-4">
-            
+
             <div>
               <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">
                 Amount ({currency})
               </label>
-              <input 
-                type="number" 
-                value={amount} 
-                onChange={(e) => setAmount(e.target.value)} 
+              <input
+                type="number"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
                 min={minDeposit}
-                className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white font-bold focus:outline-none focus:border-lime-400 transition" 
-                required 
+                className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white font-bold focus:outline-none focus:border-amber-400 transition"
+                required
               />
               <div className="text-[10px] text-zinc-500 mt-2 font-medium">
                 Minimum deposit: {currency} {minDeposit.toLocaleString()}
@@ -439,15 +524,15 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
             </div>
 
             {currency === 'UGX' && (
-              <div className="bg-[#050505] border border-lime-400/30 rounded-xl p-4 text-xs space-y-2 mt-4 mb-4">
-                <div className="font-bold text-lime-400 uppercase tracking-wider mb-2">PesaJet Deposit</div>
+              <div className="bg-[#0a0705] border border-amber-400/30 rounded-xl p-4 text-xs space-y-2 mt-4 mb-4">
+                <div className="font-bold text-amber-400 uppercase tracking-wider mb-2">PesaJet Deposit</div>
                 <div className="text-zinc-300">A prompt will be sent to your phone to enter your Mobile Money PIN.</div>
               </div>
             )}
 
             {currency !== 'UGX' && (
-              <div className="bg-[#050505] border border-lime-400/30 rounded-xl p-4 text-xs space-y-3 mb-4">
-                <div className="font-bold text-lime-400 uppercase tracking-wider">Manual Deposit</div>
+              <div className="bg-[#0a0705] border border-amber-400/30 rounded-xl p-4 text-xs space-y-3 mb-4">
+                <div className="font-bold text-amber-400 uppercase tracking-wider">Manual Deposit</div>
                 <div className="text-zinc-300">Contact customer service for manual deposit instructions.</div>
               </div>
             )}
@@ -455,47 +540,50 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
             <div className="animate-fade-in space-y-4">
               <div>
                 <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Phone Number for Deposit</label>
-                <input 
-                  type="tel" 
-                  value={phone} 
-                  onChange={(e) => setPhone(e.target.value)} 
-                  placeholder="e.g., 0700123456" 
-                  className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white placeholder-zinc-500 focus:outline-none focus:border-lime-400 transition" 
-                  required 
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="e.g., 0700123456"
+                  className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 transition"
+                  required
                 />
               </div>
 
               {msg && <div className="text-red-400 text-xs bg-red-500/10 p-3 rounded-lg border border-red-500/20">{msg}</div>}
-              
-              <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-lime-400 to-lime-500 text-black font-bold py-4 rounded-xl mt-4 shadow-[0_0_15px_rgba(163,230,53,0.3)] disabled:opacity-50">
+
+              <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-4 rounded-xl mt-4 shadow-[0_0_15px_rgba(251,191,36,0.3)] disabled:opacity-50">
                 {loading ? 'Sending Request...' : 'Deposit Now'}
               </button>
             </div>
           </form>
         ) : (
           <div className="text-center py-8">
-            <div className="w-16 h-16 bg-lime-400/20 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-lime-400"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            <div className="w-16 h-16 bg-amber-400/20 rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-400">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+                <line x1="12" y1="18" x2="12.01" y2="18"/>
+              </svg>
             </div>
             <div className="text-lg font-bold text-white mb-2">
               {currency === 'UGX' ? 'Check your phone' : 'Deposit Submitted!'}
             </div>
             <div className="text-sm text-zinc-400 mb-4">
-              {currency === 'UGX' 
-                ? 'Enter your PIN to complete the deposit.' 
+              {currency === 'UGX'
+                ? 'Enter your PIN to complete the deposit.'
                 : 'Admin will verify your transaction and credit your account shortly.'}
             </div>
-            
+
             {currency === 'UGX' && (
-              <div className="text-xs text-lime-400 font-bold animate-pulse">
+              <div className="text-xs text-amber-400 font-bold animate-pulse">
                 Verifying payment... ({120 - pollCount * 3}s)
               </div>
             )}
 
             {currency !== 'UGX' && (
-               <button onClick={onClose} className="mt-6 w-full border border-white/10 text-zinc-300 font-bold py-4 rounded-xl hover:bg-white/5 transition">
-                 Close
-               </button>
+              <button onClick={onClose} className="mt-6 w-full border border-white/10 text-zinc-300 font-bold py-4 rounded-xl hover:bg-white/5 transition">
+                Close
+              </button>
             )}
           </div>
         )}
@@ -508,14 +596,12 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
 // WITHDRAW MODAL - MIN 5,000
 // ==========================================
 function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
-  // 👈 UPDATED MINIMUM WITHDRAWAL TO 5,000
   const minWithdraw = convertFromUGX(5000, currency);
   const [amount, setAmount] = useState(String(minWithdraw));
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState('');
-  
+
   const numAmount = Number(amount) || 0;
-  // 15% fee
   const fee = Math.round(numAmount * 0.15);
   const net = Math.round(numAmount * 0.85);
 
@@ -526,16 +612,16 @@ function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
       const res = await fetch('/api/withdrawals/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: Number(amount) }) });
       const data = await res.json();
       if (!res.ok) setMsg(data.error);
-      else { 
-        setMsg('Withdrawal submitted! Funds will be sent to your mobile money shortly.'); 
-        setTimeout(() => onSuccess(), 2000); 
+      else {
+        setMsg('Withdrawal submitted! Funds will be sent to your mobile money shortly.');
+        setTimeout(() => onSuccess(), 2000);
       }
     } catch { setMsg('Something went wrong.'); } finally { setLoading(false); }
   }
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto" onClick={onClose}>
-      <div className="w-full max-w-md bg-[#111411] border border-lime-400/30 rounded-3xl p-6 shadow-2xl my-auto pb-8" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-md bg-[#161210] border border-amber-400/30 rounded-3xl p-6 shadow-2xl my-auto pb-8" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-center mb-6">
           <div>
             <div className="text-xl font-black text-white">Withdraw</div>
@@ -544,28 +630,28 @@ function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
           <button onClick={onClose} className="text-zinc-500 hover:text-white transition text-2xl leading-none">×</button>
         </div>
         <form onSubmit={submit} className="space-y-4">
-          
-          <div className="bg-lime-400/10 border border-lime-400/20 rounded-xl p-3 text-[10px] text-lime-300 text-center font-medium mb-2">
+
+          <div className="bg-amber-400/10 border border-amber-400/20 rounded-xl p-3 text-[10px] text-amber-300 text-center font-medium mb-2">
             Automated Payout. Funds will be sent directly to your Mobile Money.
           </div>
-          
+
           <div>
             <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Amount ({currency})</label>
-            <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} min={minWithdraw} className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white font-bold focus:outline-none focus:border-lime-400 transition" required />
+            <input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} min={minWithdraw} className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white font-bold focus:outline-none focus:border-amber-400 transition" required />
             <div className="text-[10px] text-zinc-500 mt-2 font-medium">Minimum withdraw: {currency} {minWithdraw.toLocaleString()}</div>
           </div>
-          
+
           {numAmount > 0 && (
-             <div className="bg-black/40 border border-white/5 rounded-2xl p-3 text-xs space-y-2">
-                <div className="flex justify-between text-zinc-400"><span>Request Amount</span><span className="font-semibold text-white">{currency} {numAmount.toLocaleString()}</span></div>
-                <div className="flex justify-between text-zinc-400"><span>Fee (15%)</span><span className="font-semibold text-red-400">-{currency} {fee.toLocaleString()}</span></div>
-                <div className="flex justify-between border-t border-white/10 pt-2 mt-2"><span className="text-white font-bold">You Receive</span><span className="font-black text-lime-400">{currency} {net.toLocaleString()}</span></div>
-             </div>
+            <div className="bg-black/40 border border-white/5 rounded-2xl p-3 text-xs space-y-2">
+              <div className="flex justify-between text-zinc-400"><span>Request Amount</span><span className="font-semibold text-white">{currency} {numAmount.toLocaleString()}</span></div>
+              <div className="flex justify-between text-zinc-400"><span>Fee (15%)</span><span className="font-semibold text-red-400">-{currency} {fee.toLocaleString()}</span></div>
+              <div className="flex justify-between border-t border-white/10 pt-2 mt-2"><span className="text-white font-bold">You Receive</span><span className="font-black text-amber-400">{currency} {net.toLocaleString()}</span></div>
+            </div>
           )}
-          
+
           {msg && <div className="text-red-400 text-xs bg-red-500/10 p-3 rounded-lg border border-red-500/20">{msg}</div>}
-          
-          <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-lime-400 to-lime-500 text-black font-bold py-4 rounded-xl mt-4 shadow-[0_0_15px_rgba(163,230,53,0.3)] disabled:opacity-50">
+
+          <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-4 rounded-xl mt-4 shadow-[0_0_15px_rgba(251,191,36,0.3)] disabled:opacity-50">
             {loading ? 'Submitting...' : 'Confirm Withdrawal'}
           </button>
         </form>
