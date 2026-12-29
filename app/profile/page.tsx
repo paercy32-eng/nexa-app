@@ -76,8 +76,6 @@ export default function ProfilePage() {
   useEffect(() => {
     loadMe();
     loadCheckinStatus();
-
-    // Safety fallback: never spin forever
     const t = setTimeout(() => setLoading(false), 12000);
     return () => clearTimeout(t);
   }, [router]);
@@ -145,9 +143,7 @@ export default function ProfilePage() {
   if (loadError || !me) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#0a0705] px-6 text-center">
-        <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 mb-4 text-2xl">
-          !
-        </div>
+        <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 mb-4 text-2xl">!</div>
         <h1 className="text-lg font-black text-white mb-1">Profile unavailable</h1>
         <p className="text-xs text-zinc-500 mb-6 max-w-xs">
           {loadError || 'We could not load your account details.'}
@@ -172,6 +168,7 @@ export default function ProfilePage() {
 
   return (
     <main className="min-h-screen px-4 py-6 animate-fade-in pb-24 bg-[#0a0705] text-zinc-100 selection:bg-amber-400/30">
+
       {/* Header */}
       <div className="flex items-center justify-between mb-6 px-1">
         <div className="flex items-center gap-3">
@@ -319,9 +316,7 @@ export default function ProfilePage() {
       </div>
 
       {checkinMsg && (
-        <div className="mb-4 text-[10px] text-amber-400 bg-amber-400/10 border border-amber-400/20 rounded-xl px-3 py-2 text-center">
-          {checkinMsg}
-        </div>
+        <div className="mb-4 text-[10px] text-amber-400 bg-amber-400/10 border border-amber-400/20 rounded-xl px-3 py-2 text-center">{checkinMsg}</div>
       )}
 
       {/* Menu */}
@@ -387,7 +382,7 @@ export default function ProfilePage() {
         <div className="text-[10px] font-bold text-red-400 uppercase tracking-widest">Log out</div>
       </button>
 
-      {/* Modals */}
+      {/* Bind Account Modal */}
       {showBindAccount && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto" onClick={() => setShowBindAccount(false)}>
           <div className="w-full max-w-md bg-[#161210] border border-amber-400/30 rounded-3xl p-6 shadow-2xl my-auto" onClick={(e) => e.stopPropagation()}>
@@ -398,7 +393,6 @@ export default function ProfilePage() {
               </div>
               <button onClick={() => setShowBindAccount(false)} className="text-zinc-500 hover:text-white transition text-2xl leading-none">×</button>
             </div>
-
             <form onSubmit={handleBindAccount} className="space-y-4">
               <div>
                 <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Mobile Money Number</label>
@@ -418,13 +412,370 @@ export default function ProfilePage() {
         </div>
       )}
 
-      {showGiftCode && <GiftCodeModal onClose={() => setShowGiftCode(false)} onSuccess={async () => { await loadMe(); setShowGiftCode(false); }} />}
+      {showGiftCode && (
+        <GiftCodeModal
+          onClose={() => setShowGiftCode(false)}
+          onSuccess={async () => { await loadMe(); setShowGiftCode(false); }}
+        />
+      )}
 
-      {showRecharge && <RechargeModal currency={me.currency || 'UGX'} onClose={() => setShowRecharge(false)} onSuccess={async () => { await loadMe(); setShowRecharge(false); }} />}
+      {showRecharge && (
+        <RechargeModal
+          currency={me.currency || 'UGX'}
+          onClose={() => setShowRecharge(false)}
+          onSuccess={async () => { await loadMe(); setShowRecharge(false); }}
+        />
+      )}
 
-      {showWithdraw && <WithdrawModal balance={me.balance ?? 0} currency={me.currency || 'UGX'} onClose={() => setShowWithdraw(false)} onSuccess={async () => { await loadMe(); setShowWithdraw(false); }} />}
+      {showWithdraw && (
+        <WithdrawModal
+          balance={me.balance ?? 0}
+          currency={me.currency || 'UGX'}
+          onClose={() => setShowWithdraw(false)}
+          onSuccess={async () => { await loadMe(); setShowWithdraw(false); }}
+        />
+      )}
 
       <BottomNav />
     </main>
+  );
+}
+
+// ==========================================
+// GIFT CODE MODAL
+// ==========================================
+function GiftCodeModal({ onClose, onSuccess }: { onClose: () => void, onSuccess: () => void }) {
+  const [code, setCode] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean, text: string } | null>(null);
+
+  async function submit(e: any) {
+    e.preventDefault();
+    if (!code) return;
+    setLoading(true); setMsg(null);
+    try {
+      const res = await fetch('/api/giftcodes/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: code.trim().toUpperCase() }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMsg({ ok: false, text: data.error || 'Invalid code.' });
+      } else {
+        setMsg({ ok: true, text: `🎉 Success! You received ${data.currency} ${data.amount.toLocaleString()}` });
+        setTimeout(() => onSuccess(), 2500);
+      }
+    } catch {
+      setMsg({ ok: false, text: 'Network error.' });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" onClick={onClose}>
+      <div className="w-full max-w-sm bg-[#161210] border border-amber-400/30 rounded-3xl p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-start mb-6">
+          <div>
+            <div className="text-xl font-black text-white flex items-center gap-2">
+              <span className="text-amber-400">🎁</span> Gift Code
+            </div>
+          </div>
+          <button onClick={onClose} className="text-zinc-500 hover:text-white transition text-2xl leading-none">×</button>
+        </div>
+        <form onSubmit={submit} className="space-y-4">
+          <div>
+            <input
+              type="text"
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              placeholder="Enter gift code"
+              className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-center text-white font-bold tracking-widest text-lg focus:outline-none focus:border-amber-400 transition uppercase"
+              required
+            />
+          </div>
+          {msg && (
+            <div className={`text-xs p-3 rounded-lg border text-center font-bold ${
+              msg.ok ? 'bg-amber-400/10 border-amber-400/20 text-amber-400' : 'bg-red-500/10 border-red-500/20 text-red-400'
+            }`}>
+              {msg.text}
+            </div>
+          )}
+          <button type="submit" disabled={loading || !!msg?.ok} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-4 rounded-xl shadow-[0_0_15px_rgba(251,191,36,0.3)] disabled:opacity-50">
+            {loading ? 'Checking...' : 'Redeem Code'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ==========================================
+// RECHARGE (DEPOSIT) MODAL - MIN 500
+// ==========================================
+function RechargeModal({ currency, onClose, onSuccess }: any) {
+  const minDeposit = convertFromUGX(500, currency);
+  const [amount, setAmount] = useState(String(minDeposit));
+  const [phone, setPhone] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  const [sent, setSent] = useState(false);
+  const [reference, setReference] = useState('');
+  const [txId, setTxId] = useState('');
+  const [pollCount, setPollCount] = useState(0);
+
+  async function submit(e: any) {
+    e.preventDefault();
+    if (!phone) {
+      setMsg('Please enter a phone number.');
+      return;
+    }
+    setLoading(true);
+    setMsg('');
+    try {
+      const res = await fetch('/api/deposits/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: Number(amount),
+          phone,
+          method: currency === 'UGX' ? 'pesajet' : 'manual',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMsg(data.error);
+      } else {
+        if (currency === 'UGX') {
+          setReference(data.reference);
+          setTxId(data.transactionId);
+          setSent(true);
+          startPolling(data.reference, data.transactionId);
+        } else {
+          setSent(true);
+        }
+      }
+    } catch {
+      setMsg('Something went wrong.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function startPolling(ref: string, transactionId: string) {
+    let count = 0;
+    const interval = setInterval(async () => {
+      count++; setPollCount(count);
+      if (count >= 40) { clearInterval(interval); onClose(); return; }
+      try {
+        const res = await fetch('/api/deposits/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reference: ref, transactionId }),
+        });
+        const data = await res.json();
+        if (data.status === 'completed') {
+          clearInterval(interval);
+          onSuccess();
+        } else if (data.status === 'failed') {
+          clearInterval(interval);
+          setMsg('Payment failed or expired. Please try again.');
+          setSent(false);
+        }
+      } catch {}
+    }, 3000);
+  }
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto" onClick={onClose}>
+      <div className="w-full max-w-md bg-[#161210] border border-amber-400/30 rounded-3xl p-6 shadow-2xl my-auto pb-8" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-center mb-6">
+          <div className="text-xl font-black text-white">Deposit Funds</div>
+          <button onClick={onClose} className="text-zinc-500 hover:text-white transition text-2xl leading-none">×</button>
+        </div>
+
+        {!sent ? (
+          <form onSubmit={submit} className="space-y-4">
+            <div>
+              <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">
+                Amount ({currency})
+              </label>
+              <input
+                type="number"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                min={minDeposit}
+                className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white font-bold focus:outline-none focus:border-amber-400 transition"
+                required
+              />
+              <div className="text-[10px] text-zinc-500 mt-2 font-medium">
+                Minimum deposit: {currency} {minDeposit.toLocaleString()}
+              </div>
+            </div>
+
+            {currency === 'UGX' && (
+              <div className="bg-[#0a0705] border border-amber-400/30 rounded-xl p-4 text-xs space-y-2 mt-4 mb-4">
+                <div className="font-bold text-amber-400 uppercase tracking-wider mb-2">PesaJet Deposit</div>
+                <div className="text-zinc-300">A prompt will be sent to your phone to enter your Mobile Money PIN.</div>
+              </div>
+            )}
+
+            {currency !== 'UGX' && (
+              <div className="bg-[#0a0705] border border-amber-400/30 rounded-xl p-4 text-xs space-y-3 mb-4">
+                <div className="font-bold text-amber-400 uppercase tracking-wider">Manual Deposit</div>
+                <div className="text-zinc-300">Contact customer service for manual deposit instructions.</div>
+              </div>
+            )}
+
+            <div className="animate-fade-in space-y-4">
+              <div>
+                <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Phone Number for Deposit</label>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="e.g., 0700123456"
+                  className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 transition"
+                  required
+                />
+              </div>
+
+              {msg && <div className="text-red-400 text-xs bg-red-500/10 p-3 rounded-lg border border-red-500/20">{msg}</div>}
+
+              <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-4 rounded-xl mt-4 shadow-[0_0_15px_rgba(251,191,36,0.3)] disabled:opacity-50">
+                {loading ? 'Sending Request...' : 'Deposit Now'}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="text-center py-8">
+            <div className="w-16 h-16 bg-amber-400/20 rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-400">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                <line x1="12" y1="18" x2="12.01" y2="18" />
+              </svg>
+            </div>
+            <div className="text-lg font-bold text-white mb-2">
+              {currency === 'UGX' ? 'Check your phone' : 'Deposit Submitted!'}
+            </div>
+            <div className="text-sm text-zinc-400 mb-4">
+              {currency === 'UGX'
+                ? 'Enter your PIN to complete the deposit.'
+                : 'Admin will verify your transaction and credit your account shortly.'}
+            </div>
+
+            {currency === 'UGX' && (
+              <div className="text-xs text-amber-400 font-bold animate-pulse">
+                Verifying payment... ({120 - pollCount * 3}s)
+              </div>
+            )}
+
+            {currency !== 'UGX' && (
+              <button onClick={onClose} className="mt-6 w-full border border-white/10 text-zinc-300 font-bold py-4 rounded-xl hover:bg-white/5 transition">
+                Close
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ==========================================
+// WITHDRAW MODAL - MIN 5,000
+// ==========================================
+function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
+  const minWithdraw = convertFromUGX(5000, currency);
+  const [amount, setAmount] = useState(String(minWithdraw));
+  const [loading, setLoading] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  const numAmount = Number(amount) || 0;
+  const fee = Math.round(numAmount * 0.15);
+  const net = Math.round(numAmount * 0.85);
+
+  async function submit(e: any) {
+    e.preventDefault();
+    setLoading(true); setMsg('');
+    try {
+      const res = await fetch('/api/withdrawals/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: Number(amount) }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMsg(data.error);
+      } else {
+        setMsg('Withdrawal submitted! Funds will be sent to your mobile money shortly.');
+        setTimeout(() => onSuccess(), 2000);
+      }
+    } catch {
+      setMsg('Something went wrong.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto" onClick={onClose}>
+      <div className="w-full max-w-md bg-[#161210] border border-amber-400/30 rounded-3xl p-6 shadow-2xl my-auto pb-8" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <div className="text-xl font-black text-white">Withdraw</div>
+            <div className="text-[10px] text-zinc-500 font-bold mt-1 uppercase tracking-wider">
+              Available: {currency} {Number(balance).toLocaleString()}
+            </div>
+          </div>
+          <button onClick={onClose} className="text-zinc-500 hover:text-white transition text-2xl leading-none">×</button>
+        </div>
+        <form onSubmit={submit} className="space-y-4">
+          <div className="bg-amber-400/10 border border-amber-400/20 rounded-xl p-3 text-[10px] text-amber-300 text-center font-medium mb-2">
+            Automated Payout. Funds will be sent directly to your Mobile Money.
+          </div>
+
+          <div>
+            <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Amount ({currency})</label>
+            <input
+              type="number"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              min={minWithdraw}
+              className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white font-bold focus:outline-none focus:border-amber-400 transition"
+              required
+            />
+            <div className="text-[10px] text-zinc-500 mt-2 font-medium">
+              Minimum withdraw: {currency} {minWithdraw.toLocaleString()}
+            </div>
+          </div>
+
+          {numAmount > 0 && (
+            <div className="bg-black/40 border border-white/5 rounded-2xl p-3 text-xs space-y-2">
+              <div className="flex justify-between text-zinc-400">
+                <span>Request Amount</span>
+                <span className="font-semibold text-white">{currency} {numAmount.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between text-zinc-400">
+                <span>Fee (15%)</span>
+                <span className="font-semibold text-red-400">-{currency} {fee.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between border-t border-white/10 pt-2 mt-2">
+                <span className="text-white font-bold">You Receive</span>
+                <span className="font-black text-amber-400">{currency} {net.toLocaleString()}</span>
+              </div>
+            </div>
+          )}
+
+          {msg && <div className="text-red-400 text-xs bg-red-500/10 p-3 rounded-lg border border-red-500/20">{msg}</div>}
+
+          <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-4 rounded-xl mt-4 shadow-[0_0_15px_rgba(251,191,36,0.3)] disabled:opacity-50">
+            {loading ? 'Submitting...' : 'Confirm Withdrawal'}
+          </button>
+        </form>
+      </div>
+    </div>
   );
 }
