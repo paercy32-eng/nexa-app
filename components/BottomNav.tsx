@@ -22,7 +22,7 @@ export default function BottomNav() {
       ),
     },
     {
-      name: 'My Rides',
+      name: 'My Choco',
       path: '/sweet-assets',
       icon: (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -68,7 +68,7 @@ export default function BottomNav() {
   ];
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#050505]/95 backdrop-blur-lg border-t border-lime-400/20 pb-safe">
+    <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#0a0705]/95 backdrop-blur-lg border-t border-amber-400/20 pb-safe">
       <div className="flex items-center justify-around h-16 max-w-md mx-auto px-2">
         {navItems.map((item) => {
           const isActive = pathname === item.path;
@@ -78,15 +78,15 @@ export default function BottomNav() {
               key={item.name}
               href={item.path}
               className={`flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors ${
-                isActive ? 'text-lime-400' : 'text-zinc-500 hover:text-lime-300'
+                isActive ? 'text-amber-400' : 'text-zinc-500 hover:text-amber-300'
               }`}
             >
-              <div className={`${isActive ? 'drop-shadow-[0_0_8px_rgba(163,230,53,0.7)]' : ''} transition-all`}>
+              <div className={`${isActive ? 'drop-shadow-[0_0_8px_rgba(251,191,36,0.7)]' : ''} transition-all`}>
                 {item.icon}
               </div>
 
               <span className={`text-[9px] font-bold tracking-wider uppercase ${
-                isActive ? 'text-lime-400' : 'text-zinc-500'
+                isActive ? 'text-amber-400' : 'text-zinc-500'
               }`}>
                 {item.name}
               </span>
