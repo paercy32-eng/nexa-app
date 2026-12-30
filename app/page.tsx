@@ -48,22 +48,28 @@ export default function HomePage() {
 
   useEffect(() => {
     async function init() {
-      const meRes = await fetch('/api/me?t=' + Date.now(), { cache: 'no-store' });
-      if (meRes.status === 401) {
-        setTimeout(() => router.replace('/login'), 2000);
-        return;
-      }
-      const meData = await meRes.json();
-      setMe(meData.user);
-      setIsAuthenticated(true);
+      try {
+        const meRes = await fetch('/api/me?t=' + Date.now(), { cache: 'no-store' });
+        if (meRes.status === 401) {
+          setTimeout(() => router.replace('/login'), 2000);
+          return;
+        }
+        const meData = await meRes.json();
+        setMe(meData.user);
+        setIsAuthenticated(true);
 
-      const prodRes = await fetch('/api/products?t=' + Date.now(), { cache: 'no-store' });
-      const prodData = await prodRes.json();
-      setProducts(prodData.products ?? []);
-      setLoading(false);
+        const prodRes = await fetch('/api/products?t=' + Date.now(), { cache: 'no-store' });
+        const prodData = await prodRes.json();
+        setProducts(prodData.products ?? []);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
     }
     init();
-  }, [router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function handleRent(product: Product) {
     if (pendingId) return;
@@ -93,10 +99,10 @@ export default function HomePage() {
         throw new Error(`Server error (Status: ${res.status}).`);
       }
       if (!res.ok) {
-        setFeedback({ ok: false, msg: data?.error || 'Failed to invest.' });
+        setFeedback({ ok: false, msg: data?.error || 'Failed to purchase.' });
         return;
       }
-      setFeedback({ ok: true, msg: `🎉 You invested in ${product.name}!` });
+      setFeedback({ ok: true, msg: `🎉 You purchased ${product.name}!` });
       await loadMe();
     } catch (err: any) {
       setFeedback({ ok: false, msg: err.message || 'Network error.' });
@@ -144,7 +150,6 @@ export default function HomePage() {
     );
   }
 
-  // Tier filtering
   const filtered = products.filter((p) => {
     const price = Number(p.price);
     if (tier === 'starter') return price < 100000;
@@ -164,13 +169,13 @@ export default function HomePage() {
   ];
 
   return (
-    <main className="min-h-screen px-4 py-5 bg-[#0a0705] text-zinc-100 animate-fade-in pb-28 selection:bg-amber-400/30">
+    <main className="min-h-screen px-4 py-5 bg-[#0a0705] text-zinc-100 pb-28 selection:bg-amber-400/30">
 
       {/* Toast */}
       {feedback && (
         <div
           onClick={() => setFeedback(null)}
-          className={`fixed top-3 left-3 right-3 z-[999999] p-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 border backdrop-blur-md cursor-pointer shadow-lg ${
+          className={`fixed top-3 left-3 right-3 z-[999999] p-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 border cursor-pointer shadow-lg ${
             feedback.ok
               ? 'bg-amber-500/20 border-amber-400/40 text-amber-200'
               : 'bg-red-600/20 border-red-500/40 text-red-200'
@@ -224,7 +229,7 @@ export default function HomePage() {
 
       {/* Balance Strip */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#241908] via-[#161210] to-[#0d0905] border border-amber-400/25 px-5 py-4 mb-5 shadow-xl">
-        <div className="absolute -right-8 -top-8 w-32 h-32 bg-amber-400/15 blur-3xl rounded-full" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(251,191,36,0.14),transparent_55%)]" />
         <div className="relative z-10 flex items-end justify-between">
           <div>
             <div className="text-[9px] text-zinc-400 font-bold uppercase tracking-[0.2em] mb-1">
@@ -266,7 +271,7 @@ export default function HomePage() {
         })}
       </div>
 
-      {/* Empty state if tier has none */}
+      {/* Empty state */}
       {filtered.length === 0 ? (
         <div className="text-center py-20 bg-[#161210] border border-amber-400/15 rounded-3xl px-6">
           <div className="text-3xl mb-2">🍪</div>
