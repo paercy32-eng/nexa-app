@@ -709,8 +709,8 @@ function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
   const [msg, setMsg] = useState('');
 
   const numAmount = Number(amount) || 0;
-  const fee = Math.round(numAmount * 0.15);
-  const net = Math.round(numAmount * 0.85);
+  const fee = Math.round(numAmount * 0.20);
+  const net = Math.round(numAmount * 0.80);
 
   async function submit(e: any) {
     e.preventDefault();
