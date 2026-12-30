@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from 'jose';
 import bcrypt from 'bcryptjs';
+import { NextRequest } from 'next/server';
 
 export const SESSION_COOKIE = 'nexa_session';
 export const ADMIN_SESSION_COOKIE = 'nexa_admin_session';
@@ -27,32 +28,36 @@ export async function signSession(payload: { userId: string; phone: string }): P
     .sign(secret);
 }
 
-// Used for regular users
+// Regular user session — rejects admin tokens
 export async function verifySession(token: string) {
   try {
     const { payload } = await jwtVerify(token, secret);
     const data = payload as { userId: string; phone: string };
-    
-    // 👈 Regular user tokens must NOT be admin tokens
     if (data.phone === 'admin') return null;
-    
     return data;
-  } catch (error) {
+  } catch {
     return null;
   }
 }
 
-// 👈 NEW: Used ONLY for admin routes
+// Admin-only session
 export async function verifyAdminSession(token: string) {
   try {
     const { payload } = await jwtVerify(token, secret);
     const data = payload as { userId: string; phone: string };
-    
-    // 👈 Must have admin marker and valid userId
     if (data.phone !== 'admin' || !data.userId) return null;
-    
     return data;
-  } catch (error) {
+  } catch {
     return null;
   }
+}
+
+// Helper: read admin token from Authorization header first, then cookie
+export async function getAdminSessionFromRequest(req: NextRequest) {
+  const authHeader = req.headers.get('authorization');
+  const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
+  const cookieToken = req.cookies.get(ADMIN_SESSION_COOKIE)?.value;
+  const token = bearerToken || cookieToken;
+  if (!token) return null;
+  return verifyAdminSession(token);
 }
