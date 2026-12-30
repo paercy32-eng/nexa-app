@@ -1,22 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { cookies } from 'next/headers';
-import { verifySession } from '@/lib/auth'; // 👈 Added for security
+import { verifyAdminSession, ADMIN_SESSION_COOKIE } from '@/lib/auth';
 
 export async function POST(req: NextRequest) {
   try {
-    const cookieStore = cookies();
-    const token = cookieStore.get('nexa_admin_session')?.value;
-    if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Read token from Authorization header first, then cookie
+    const authHeader = req.headers.get('authorization');
+    const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
+    const cookieToken = req.cookies.get(ADMIN_SESSION_COOKIE)?.value;
+    const token = bearerToken || cookieToken;
 
-    // 👈 Verify the admin session
-    const session = await verifySession(token);
-    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    if (!token) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    // Verify as ADMIN session (not regular user session)
+    const session = await verifyAdminSession(token);
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
 
     const formData = await req.formData();
     const file = formData.get('file') as File;
 
-    if (!file) return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+    if (!file) {
+      return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+    }
 
     // Validate image
     if (!file.type.startsWith('image/')) {
@@ -33,7 +42,6 @@ export async function POST(req: NextRequest) {
 
     if (error) {
       console.error('Supabase upload error:', error);
-      // 👈 Changed to show the exact error message instead of a generic one
       return NextResponse.json({ error: `Upload error: ${error.message}` }, { status: 500 });
     }
 
