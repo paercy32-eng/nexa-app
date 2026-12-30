@@ -10,11 +10,9 @@ type Me = {
   total_deposited?: number; total_withdrawn?: number; bound_phone?: string; bound_name?: string;
 };
 
-// NUVITA Telegram links
 const CS_TELEGRAM_LINK = 'https://t.me/roo000089ol';
 const TG_CHANNEL_LINK = 'https://t.me/+-sly86QRLz5mOGU0';
 
-// Withdraw hours: 9:00 AM to 5:00 PM EAT (Africa/Kampala, UTC+3)
 function isWithinWithdrawHours(): boolean {
   try {
     const formatter = new Intl.DateTimeFormat('en-US', {
@@ -23,11 +21,19 @@ function isWithinWithdrawHours(): boolean {
       hour12: false,
     });
     const hour = parseInt(formatter.format(new Date()), 10);
-    return hour >= 9 && hour < 17; // 9:00 to 16:59
+    return hour >= 9 && hour < 17;
   } catch {
     const eatHour = (new Date().getUTCHours() + 3) % 24;
     return eatHour >= 9 && eatHour < 17;
   }
+}
+
+function normalizeUgPhone(input: string): string {
+  const digits = input.replace(/\D/g, '');
+  if (digits.startsWith('256')) return '+' + digits;
+  if (digits.startsWith('0')) return '+256' + digits.slice(1);
+  if (digits.length === 9) return '+256' + digits;
+  return '+' + digits;
 }
 
 export default function ProfilePage() {
@@ -416,29 +422,29 @@ export default function ProfilePage() {
       {/* Bind Account Modal */}
       {showBindAccount && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 overflow-y-auto" onClick={() => setShowBindAccount(false)}>
-          <div className="w-full max-w-md bg-[#161210] border border-amber-400/30 rounded-3xl p-6 my-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-start mb-6">
+          <div className="w-full max-w-sm bg-[#161210] border border-amber-400/30 rounded-2xl p-4 my-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-start mb-4">
               <div>
-                <div className="text-xl font-black text-white">Bind Wallet</div>
-                <div className="text-[10px] text-zinc-500 font-bold mt-1 uppercase tracking-wider">Secure your payouts</div>
+                <div className="text-lg font-black text-white">Bind Wallet</div>
+                <div className="text-[9px] text-zinc-500 font-bold mt-0.5 uppercase tracking-wider">Secure your payouts</div>
               </div>
-              <button onClick={() => setShowBindAccount(false)} className="text-zinc-500 hover:text-white transition text-2xl leading-none">×</button>
+              <button onClick={() => setShowBindAccount(false)} className="text-zinc-500 hover:text-white transition text-xl leading-none">×</button>
             </div>
-            <form onSubmit={handleBindAccount} className="space-y-4">
+            <form onSubmit={handleBindAccount} className="space-y-3">
               <div>
-                <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Mobile Money Number</label>
-                <input type="tel" value={bindPhone} onChange={(e) => setBindPhone(e.target.value)} placeholder="0700123456" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white focus:outline-none focus:border-amber-400" required />
+                <label className="block text-[9px] text-zinc-500 font-bold mb-1 uppercase tracking-wider">Mobile Money Number</label>
+                <input type="tel" value={bindPhone} onChange={(e) => setBindPhone(e.target.value)} placeholder="0700123456" className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-amber-400" required />
               </div>
               <div>
-                <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Full Registered Name</label>
-                <input type="text" value={bindName} onChange={(e) => setBindName(e.target.value)} placeholder="As registered on mobile money" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white focus:outline-none focus:border-amber-400" required />
+                <label className="block text-[9px] text-zinc-500 font-bold mb-1 uppercase tracking-wider">Full Registered Name</label>
+                <input type="text" value={bindName} onChange={(e) => setBindName(e.target.value)} placeholder="As registered on mobile money" className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-amber-400" required />
               </div>
-              {bindMsg && <div className="text-amber-300 bg-amber-400/10 border border-amber-400/20 rounded-xl px-4 py-3 text-sm">{bindMsg}</div>}
-              <button type="submit" className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-4 rounded-xl mt-4 disabled:opacity-50" disabled={bindLoading}>
+              {bindMsg && <div className="text-amber-300 bg-amber-400/10 border border-amber-400/20 rounded-xl px-3 py-2 text-xs">{bindMsg}</div>}
+              <button type="submit" className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-3 rounded-xl text-xs disabled:opacity-50" disabled={bindLoading}>
                 {bindLoading ? 'Saving…' : 'Bind Account'}
               </button>
             </form>
-            <button onClick={() => setShowBindAccount(false)} className="w-full mt-3 border border-white/10 text-zinc-400 font-bold py-4 rounded-xl active:scale-[0.98] transition bg-transparent">Cancel</button>
+            <button onClick={() => setShowBindAccount(false)} className="w-full mt-2 border border-white/10 text-zinc-400 font-bold py-3 rounded-xl text-xs active:scale-[0.98] transition bg-transparent">Cancel</button>
           </div>
         </div>
       )}
@@ -506,34 +512,34 @@ function GiftCodeModal({ onClose, onSuccess }: { onClose: () => void, onSuccess:
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85" onClick={onClose}>
-      <div className="w-full max-w-sm bg-[#161210] border border-amber-400/30 rounded-3xl p-6" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-between items-start mb-6">
+      <div className="w-full max-w-xs bg-[#161210] border border-amber-400/30 rounded-2xl p-4" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-start mb-4">
           <div>
-            <div className="text-xl font-black text-white flex items-center gap-2">
+            <div className="text-lg font-black text-white flex items-center gap-2">
               <span className="text-amber-400">🎁</span> Gift Code
             </div>
           </div>
-          <button onClick={onClose} className="text-zinc-500 hover:text-white transition text-2xl leading-none">×</button>
+          <button onClick={onClose} className="text-zinc-500 hover:text-white transition text-xl leading-none">×</button>
         </div>
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={submit} className="space-y-3">
           <div>
             <input
               type="text"
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder="Enter gift code"
-              className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-center text-white font-bold tracking-widest text-lg focus:outline-none focus:border-amber-400 uppercase"
+              className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-center text-white font-bold tracking-widest text-base focus:outline-none focus:border-amber-400 uppercase"
               required
             />
           </div>
           {msg && (
-            <div className={`text-xs p-3 rounded-lg border text-center font-bold ${
+            <div className={`text-[10px] p-2 rounded-lg border text-center font-bold ${
               msg.ok ? 'bg-amber-400/10 border-amber-400/20 text-amber-400' : 'bg-red-500/10 border-red-500/20 text-red-400'
             }`}>
               {msg.text}
             </div>
           )}
-          <button type="submit" disabled={loading || !!msg?.ok} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-4 rounded-xl disabled:opacity-50">
+          <button type="submit" disabled={loading || !!msg?.ok} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-3 rounded-xl text-xs disabled:opacity-50">
             {loading ? 'Checking...' : 'Redeem Code'}
           </button>
         </form>
@@ -543,7 +549,7 @@ function GiftCodeModal({ onClose, onSuccess }: { onClose: () => void, onSuccess:
 }
 
 // ==========================================
-// RECHARGE (DEPOSIT) MODAL - MIN 15,000
+// RECHARGE (DEPOSIT) MODAL — compact & mobile-friendly
 // ==========================================
 function RechargeModal({ currency, onClose, onSuccess }: any) {
   const minDeposit = convertFromUGX(15000, currency);
@@ -567,6 +573,7 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
       setMsg(`Minimum deposit is ${currency} ${minDeposit.toLocaleString()}.`);
       return;
     }
+    const formattedPhone = normalizeUgPhone(phone);
     setLoading(true);
     setMsg('');
     try {
@@ -575,7 +582,7 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           amount: Number(amount),
-          phone,
+          phone: formattedPhone,
           method: currency === 'UGX' ? 'pesajet' : 'manual',
         }),
       });
@@ -625,16 +632,16 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 overflow-y-auto" onClick={onClose}>
-      <div className="w-full max-w-md bg-[#161210] border border-amber-400/30 rounded-3xl p-6 my-auto pb-8" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-between items-center mb-6">
-          <div className="text-xl font-black text-white">Deposit Funds</div>
-          <button onClick={onClose} className="text-zinc-500 hover:text-white transition text-2xl leading-none">×</button>
+      <div className="w-full max-w-sm bg-[#161210] border border-amber-400/30 rounded-2xl p-4 my-auto pb-5" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-center mb-4">
+          <div className="text-lg font-black text-white">Deposit Funds</div>
+          <button onClick={onClose} className="text-zinc-500 hover:text-white transition text-xl leading-none">×</button>
         </div>
 
         {!sent ? (
-          <form onSubmit={submit} className="space-y-4">
+          <form onSubmit={submit} className="space-y-3">
             <div>
-              <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">
+              <label className="block text-[9px] text-zinc-500 font-bold mb-1 uppercase tracking-wider">
                 Amount ({currency})
               </label>
               <input
@@ -642,73 +649,66 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 min={minDeposit}
-                className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white font-bold focus:outline-none focus:border-amber-400"
+                className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm font-bold focus:outline-none focus:border-amber-400"
                 required
               />
-              <div className="text-[10px] text-zinc-500 mt-2 font-medium">
+              <div className="text-[9px] text-zinc-500 mt-1 font-medium">
                 Minimum deposit: {currency} {minDeposit.toLocaleString()}
               </div>
             </div>
 
             {currency === 'UGX' && (
-              <div className="bg-[#0a0705] border border-amber-400/30 rounded-xl p-4 text-xs space-y-2 mt-4 mb-4">
-                <div className="font-bold text-amber-400 uppercase tracking-wider mb-2">PesaJet Deposit</div>
+              <div className="bg-[#0a0705] border border-amber-400/30 rounded-xl p-3 text-[10px] space-y-1">
+                <div className="font-bold text-amber-400 uppercase tracking-wider">PesaJet Deposit</div>
                 <div className="text-zinc-300">A prompt will be sent to your phone to enter your Mobile Money PIN.</div>
               </div>
             )}
 
-            {currency !== 'UGX' && (
-              <div className="bg-[#0a0705] border border-amber-400/30 rounded-xl p-4 text-xs space-y-3 mb-4">
-                <div className="font-bold text-amber-400 uppercase tracking-wider">Manual Deposit</div>
-                <div className="text-zinc-300">Contact customer service for manual deposit instructions.</div>
-              </div>
-            )}
-
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div>
-                <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Phone Number for Deposit</label>
+                <label className="block text-[9px] text-zinc-500 font-bold mb-1 uppercase tracking-wider">Phone Number for Deposit</label>
                 <input
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="e.g., 0700123456"
-                  className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400"
+                  className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm placeholder-zinc-500 focus:outline-none focus:border-amber-400"
                   required
                 />
               </div>
 
-              {msg && <div className="text-red-400 text-xs bg-red-500/10 p-3 rounded-lg border border-red-500/20">{msg}</div>}
+              {msg && <div className="text-red-400 text-[10px] bg-red-500/10 p-2 rounded-lg border border-red-500/20">{msg}</div>}
 
-              <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-4 rounded-xl mt-4 disabled:opacity-50">
+              <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-3 rounded-xl text-xs disabled:opacity-50">
                 {loading ? 'Sending Request...' : 'Deposit Now'}
               </button>
             </div>
           </form>
         ) : (
-          <div className="text-center py-8">
-            <div className="w-16 h-16 bg-amber-400/20 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-400">
+          <div className="text-center py-5">
+            <div className="w-12 h-12 bg-amber-400/20 rounded-full flex items-center justify-center mx-auto mb-3">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-400">
                 <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
                 <line x1="12" y1="18" x2="12.01" y2="18" />
               </svg>
             </div>
-            <div className="text-lg font-bold text-white mb-2">
+            <div className="text-base font-bold text-white mb-1">
               {currency === 'UGX' ? 'Check your phone' : 'Deposit Submitted!'}
             </div>
-            <div className="text-sm text-zinc-400 mb-4">
+            <div className="text-xs text-zinc-400 mb-3">
               {currency === 'UGX'
                 ? 'Enter your PIN to complete the deposit.'
                 : 'Admin will verify your transaction and credit your account shortly.'}
             </div>
 
             {currency === 'UGX' && (
-              <div className="text-xs text-amber-400 font-bold animate-pulse">
+              <div className="text-[10px] text-amber-400 font-bold animate-pulse">
                 Verifying payment... ({120 - pollCount * 3}s)
               </div>
             )}
 
             {currency !== 'UGX' && (
-              <button onClick={onClose} className="mt-6 w-full border border-white/10 text-zinc-300 font-bold py-4 rounded-xl">
+              <button onClick={onClose} className="mt-4 w-full border border-white/10 text-zinc-300 font-bold py-2.5 rounded-xl text-xs">
                 Close
               </button>
             )}
@@ -720,7 +720,7 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
 }
 
 // ==========================================
-// WITHDRAW MODAL - MIN 5,000 · 20% FEE · 9AM–5PM EAT
+// WITHDRAW MODAL — compact & mobile-friendly
 // ==========================================
 function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
   const minWithdraw = convertFromUGX(5000, currency);
@@ -775,44 +775,44 @@ function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 overflow-y-auto" onClick={onClose}>
-      <div className="w-full max-w-md bg-[#161210] border border-amber-400/30 rounded-3xl p-6 my-auto pb-8" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-between items-center mb-6">
+      <div className="w-full max-w-sm bg-[#161210] border border-amber-400/30 rounded-2xl p-4 my-auto pb-5" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-center mb-4">
           <div>
-            <div className="text-xl font-black text-white">Withdraw</div>
-            <div className="text-[10px] text-zinc-500 font-bold mt-1 uppercase tracking-wider">
+            <div className="text-lg font-black text-white">Withdraw</div>
+            <div className="text-[9px] text-zinc-500 font-bold mt-0.5 uppercase tracking-wider">
               Available: {currency} {Number(balance).toLocaleString()}
             </div>
           </div>
-          <button onClick={onClose} className="text-zinc-500 hover:text-white transition text-2xl leading-none">×</button>
+          <button onClick={onClose} className="text-zinc-500 hover:text-white transition text-xl leading-none">×</button>
         </div>
-        <form onSubmit={submit} className="space-y-4">
-          <div className="bg-amber-400/10 border border-amber-400/20 rounded-xl p-3 text-[10px] text-amber-300 text-center font-medium mb-2">
+        <form onSubmit={submit} className="space-y-3">
+          <div className="bg-amber-400/10 border border-amber-400/20 rounded-xl p-2.5 text-[9px] text-amber-300 text-center font-medium">
             Automated Payout · Available 9:00 AM – 5:00 PM (EAT)
           </div>
 
           {!withinHours && (
-            <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-[11px] text-red-300 text-center font-bold">
+            <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-2.5 text-[10px] text-red-300 text-center font-bold">
               Withdrawals are closed right now. Please come back between 9:00 AM and 5:00 PM (EAT).
             </div>
           )}
 
           <div>
-            <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Amount ({currency})</label>
+            <label className="block text-[9px] text-zinc-500 font-bold mb-1 uppercase tracking-wider">Amount ({currency})</label>
             <input
               type="number"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               min={minWithdraw}
-              className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-4 text-white font-bold focus:outline-none focus:border-amber-400"
+              className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm font-bold focus:outline-none focus:border-amber-400"
               required
             />
-            <div className="text-[10px] text-zinc-500 mt-2 font-medium">
+            <div className="text-[9px] text-zinc-500 mt-1 font-medium">
               Minimum withdraw: {currency} {minWithdraw.toLocaleString()}
             </div>
           </div>
 
           {numAmount > 0 && (
-            <div className="bg-black/40 border border-white/5 rounded-2xl p-3 text-xs space-y-2">
+            <div className="bg-black/40 border border-white/5 rounded-xl p-2.5 text-[10px] space-y-1.5">
               <div className="flex justify-between text-zinc-400">
                 <span>Request Amount</span>
                 <span className="font-semibold text-white">{currency} {numAmount.toLocaleString()}</span>
@@ -821,19 +821,19 @@ function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
                 <span>Fee (20%)</span>
                 <span className="font-semibold text-red-400">-{currency} {fee.toLocaleString()}</span>
               </div>
-              <div className="flex justify-between border-t border-white/10 pt-2 mt-2">
+              <div className="flex justify-between border-t border-white/10 pt-1.5 mt-1.5">
                 <span className="text-white font-bold">You Receive</span>
                 <span className="font-black text-amber-400">{currency} {net.toLocaleString()}</span>
               </div>
             </div>
           )}
 
-          {msg && <div className="text-red-400 text-xs bg-red-500/10 p-3 rounded-lg border border-red-500/20">{msg}</div>}
+          {msg && <div className="text-red-400 text-[10px] bg-red-500/10 p-2 rounded-lg border border-red-500/20">{msg}</div>}
 
           <button
             type="submit"
             disabled={loading || !withinHours}
-            className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-4 rounded-xl mt-4 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-3 rounded-xl text-xs disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {loading ? 'Submitting...' : withinHours ? 'Confirm Withdrawal' : 'Withdrawals Closed'}
           </button>
