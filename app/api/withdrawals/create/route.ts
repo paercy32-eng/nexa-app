@@ -4,7 +4,8 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { verifySession, SESSION_COOKIE } from '@/lib/auth';
 import { convertFromUGX } from '@/lib/currency';
 
-const BASE_MIN_WITHDRAW_UGX = 5000; 
+const BASE_MIN_WITHDRAW_UGX = 5000;
+const WITHDRAW_FEE_RATE = 0.20; // 20% fee
 
 export async function POST(req: NextRequest) {
   try {
@@ -14,8 +15,8 @@ export async function POST(req: NextRequest) {
     const eatHour = eatTime.getUTCHours();
 
     if (eatHour < 9 || eatHour >= 17) {
-      return NextResponse.json({ 
-        error: 'Withdrawals are only processed between 9:00 AM and 5:00 PM EAT.' 
+      return NextResponse.json({
+        error: 'Withdrawals are only processed between 9:00 AM and 5:00 PM EAT.',
       }, { status: 400 });
     }
 
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
     const { amount } = await req.json();
     const numAmount = Number(amount);
 
-    if (!numAmount || isNaN(numAmount)) {
+    if (!numAmount || isNaN(numAmount) || numAmount <= 0) {
       return NextResponse.json({ error: 'Invalid amount' }, { status: 400 });
     }
 
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    // 3. Check if user has an active investment (This includes Admin Granted products)
+    // 3. Check if user has an active investment
     const { count: activeInvestments } = await supabaseAdmin
       .from('user_modules')
       .select('*', { count: 'exact', head: true })
@@ -50,13 +51,10 @@ export async function POST(req: NextRequest) {
       .eq('status', 'active');
 
     if (!activeInvestments || activeInvestments === 0) {
-      return NextResponse.json({ 
-        error: 'You must have at least one active routine (investment) to make a withdrawal.' 
+      return NextResponse.json({
+        error: 'You must have at least one active routine (investment) to make a withdrawal.',
       }, { status: 400 });
     }
-
-    // 👈 REMOVED: The check that forced users to have a real deposit history.
-    // If they have an active product (even granted by admin), they can now withdraw.
 
     // 4. Check if they have a bound account
     if (!user.bound_phone || !user.bound_name) {
@@ -76,27 +74,37 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Insufficient balance' }, { status: 400 });
     }
 
+    // Calculate 20% fee — full amount debited, net 80% is paid out
+    const feeAmount = Math.round(numAmount * WITHDRAW_FEE_RATE);
+    const netAmount = numAmount - feeAmount;
+
     const reference = 'WD' + Date.now().toString().slice(-8);
-    
+
     // 7. CREATE WITHDRAWAL RECORD FIRST
     const { data: withdrawal, error: wdError } = await supabaseAdmin
       .from('withdrawals')
       .insert({
         user_id: user.id,
-        amount: numAmount,
+        amount: netAmount,               // net payout (80%) for admin to send
         currency: userCurrency,
         status: 'pending',
-        gateway: 'pesajet', 
+        gateway: 'pesajet',
         recipient_phone: user.bound_phone,
         recipient_name: user.bound_name,
-        meta: { reference },
+        meta: {
+          reference,
+          requested_amount: numAmount,   // full amount user requested
+          fee_amount: feeAmount,         // 20% fee
+          fee_percent: 20,
+          net_amount: netAmount,         // amount to actually pay out
+        },
       })
       .select('id')
       .single();
 
     if (wdError) throw wdError;
 
-    // 8. Deduct the balance safely
+    // 8. Deduct the full requested amount from balance
     const newBalance = Number(user.balance) - numAmount;
     const { error: deductError } = await supabaseAdmin
       .from('users')
@@ -108,13 +116,19 @@ export async function POST(req: NextRequest) {
       throw deductError;
     }
 
-    // 9. Log the transaction safely
+    // 9. Log the transaction
     const { error: txError } = await supabaseAdmin.from('transactions').insert({
       user_id: user.id,
       amount: numAmount,
       type: 'withdrawal',
       status: 'pending',
-      meta: { withdrawal_id: withdrawal.id, reference: reference },
+      meta: {
+        withdrawal_id: withdrawal.id,
+        reference,
+        fee_amount: feeAmount,
+        fee_percent: 20,
+        net_amount: netAmount,
+      },
     });
 
     if (txError) {
@@ -123,9 +137,12 @@ export async function POST(req: NextRequest) {
       throw txError;
     }
 
-    return NextResponse.json({ 
-      success: true, 
-      message: 'Withdrawal submitted successfully. Admin will process it shortly.' 
+    return NextResponse.json({
+      success: true,
+      message: 'Withdrawal submitted successfully. Admin will process it shortly.',
+      requested_amount: numAmount,
+      fee_amount: feeAmount,
+      net_amount: netAmount,
     });
 
   } catch (err: any) {
