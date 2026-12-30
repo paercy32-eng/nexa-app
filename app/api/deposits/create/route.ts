@@ -107,11 +107,11 @@ export async function POST(req: NextRequest) {
 
     // Route B: PesaJet automated (UGX)
     if (userCountry === 'UG') {
-      // Use PesaJet's own formatter/detector first (same utils used for payouts),
-      // with our local fallbacks in case the util returns empty.
+      // Use PesaJet's own formatter/detector first, with local fallbacks.
       let formattedPhone = '';
       try {
-        formattedPhone = pesajet.utils.formatPhoneNumber(phone);
+        const formatted = pesajet.utils.formatPhoneNumber(phone);
+        formattedPhone = formatted || '';
       } catch {
         formattedPhone = '';
       }
@@ -125,15 +125,17 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      let provider = '';
+      let provider: 'mtn' | 'airtel' | '' = '';
       try {
-        provider = pesajet.utils.detectProvider(phone);
+        const detected = pesajet.utils.detectProvider(phone);
+        if (detected === 'mtn' || detected === 'airtel') {
+          provider = detected;
+        }
       } catch {
         provider = '';
       }
-      if (!provider) {
-        provider = fallbackProvider(formattedPhone);
-      }
+
+      const finalProvider: 'mtn' | 'airtel' = provider || fallbackProvider(formattedPhone);
 
       const amountToPrompt = numAmount;
 
@@ -161,13 +163,12 @@ export async function POST(req: NextRequest) {
       });
 
       try {
-        // Use the SDK — same code path that works for Airtel and for payouts
         const payment: any = await pesajet.payments.create({
           type: 'COLLECTION',
           amount: amountToPrompt,
           currency: 'UGX',
           phoneNumber: formattedPhone,
-          provider: provider as 'mtn' | 'airtel',
+          provider: finalProvider,
           reference,
           description: 'NUVITA Deposit',
         });
@@ -185,7 +186,7 @@ export async function POST(req: NextRequest) {
           reference,
           amount: numAmount,
           transactionId: pjTxId,
-          message: `A PIN prompt for ${amountToPrompt.toLocaleString()} UGX was sent to ${formattedPhone} (${String(provider).toUpperCase()}).`,
+          message: `A PIN prompt for ${amountToPrompt.toLocaleString()} UGX was sent to ${formattedPhone} (${finalProvider.toUpperCase()}).`,
         });
       } catch (apiError: any) {
         console.error('PesaJet Collection Error:', apiError?.message || apiError);
