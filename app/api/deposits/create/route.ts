@@ -136,7 +136,6 @@ export async function POST(req: NextRequest) {
       }
 
       const finalProvider: 'mtn' | 'airtel' = provider || fallbackProvider(formattedPhone);
-
       const amountToPrompt = numAmount;
 
       const { data: deposit, error: insErr } = await supabaseAdmin
@@ -162,6 +161,13 @@ export async function POST(req: NextRequest) {
         meta: { reference, deposit_id: deposit.id, fee_charged: 0 },
       });
 
+      console.log('PESA CREATING:', {
+        formattedPhone,
+        finalProvider,
+        amountToPrompt,
+        reference,
+      });
+
       try {
         const payment: any = await pesajet.payments.create({
           type: 'COLLECTION',
@@ -172,6 +178,8 @@ export async function POST(req: NextRequest) {
           reference,
           description: 'NUVITA Deposit',
         });
+
+        console.log('PESA RESPONSE:', JSON.stringify(payment));
 
         const pjTxId =
           payment?.transactionId ||
@@ -189,7 +197,7 @@ export async function POST(req: NextRequest) {
           message: `A PIN prompt for ${amountToPrompt.toLocaleString()} UGX was sent to ${formattedPhone} (${finalProvider.toUpperCase()}).`,
         });
       } catch (apiError: any) {
-        console.error('PesaJet Collection Error:', apiError?.message || apiError);
+        console.error('PESA ERROR:', JSON.stringify(apiError?.message || apiError));
         await supabaseAdmin.from('deposits').update({ status: 'failed' }).eq('id', deposit.id);
         return NextResponse.json(
           { error: apiError?.message || 'Payment gateway rejected the request' },
