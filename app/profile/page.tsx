@@ -14,6 +14,22 @@ type Me = {
 const CS_TELEGRAM_LINK = 'https://t.me/roo000089ol';
 const TG_CHANNEL_LINK = 'https://t.me/+-sly86QRLz5mOGU0';
 
+// Withdraw hours: 9:00 AM to 5:00 PM EAT (Africa/Kampala, UTC+3)
+function isWithinWithdrawHours(): boolean {
+  try {
+    const formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Africa/Kampala',
+      hour: 'numeric',
+      hour12: false,
+    });
+    const hour = parseInt(formatter.format(new Date()), 10);
+    return hour >= 9 && hour < 17; // 9:00 to 16:59
+  } catch {
+    const eatHour = (new Date().getUTCHours() + 3) % 24;
+    return eatHour >= 9 && eatHour < 17;
+  }
+}
+
 export default function ProfilePage() {
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
@@ -527,10 +543,10 @@ function GiftCodeModal({ onClose, onSuccess }: { onClose: () => void, onSuccess:
 }
 
 // ==========================================
-// RECHARGE (DEPOSIT) MODAL - MIN 500
+// RECHARGE (DEPOSIT) MODAL - MIN 15,000
 // ==========================================
 function RechargeModal({ currency, onClose, onSuccess }: any) {
-  const minDeposit = convertFromUGX(500, currency);
+  const minDeposit = convertFromUGX(15000, currency);
   const [amount, setAmount] = useState(String(minDeposit));
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
@@ -545,6 +561,10 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
     e.preventDefault();
     if (!phone) {
       setMsg('Please enter a phone number.');
+      return;
+    }
+    if (Number(amount) < minDeposit) {
+      setMsg(`Minimum deposit is ${currency} ${minDeposit.toLocaleString()}.`);
       return;
     }
     setLoading(true);
@@ -700,7 +720,7 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
 }
 
 // ==========================================
-// WITHDRAW MODAL - MIN 5,000
+// WITHDRAW MODAL - MIN 5,000 · 20% FEE · 9AM–5PM EAT
 // ==========================================
 function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
   const minWithdraw = convertFromUGX(5000, currency);
@@ -712,8 +732,26 @@ function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
   const fee = Math.round(numAmount * 0.20);
   const net = Math.round(numAmount * 0.80);
 
+  const withinHours = isWithinWithdrawHours();
+
   async function submit(e: any) {
     e.preventDefault();
+
+    if (!withinHours) {
+      setMsg('Withdrawals are only available between 9:00 AM and 5:00 PM (EAT).');
+      return;
+    }
+
+    if (numAmount < minWithdraw) {
+      setMsg(`Minimum withdrawal is ${currency} ${minWithdraw.toLocaleString()}.`);
+      return;
+    }
+
+    if (numAmount > Number(balance)) {
+      setMsg('Insufficient balance.');
+      return;
+    }
+
     setLoading(true); setMsg('');
     try {
       const res = await fetch('/api/withdrawals/create', {
@@ -749,8 +787,14 @@ function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
         </div>
         <form onSubmit={submit} className="space-y-4">
           <div className="bg-amber-400/10 border border-amber-400/20 rounded-xl p-3 text-[10px] text-amber-300 text-center font-medium mb-2">
-            Automated Payout. Funds will be sent directly to your Mobile Money.
+            Automated Payout · Available 9:00 AM – 5:00 PM (EAT)
           </div>
+
+          {!withinHours && (
+            <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-[11px] text-red-300 text-center font-bold">
+              Withdrawals are closed right now. Please come back between 9:00 AM and 5:00 PM (EAT).
+            </div>
+          )}
 
           <div>
             <label className="block text-[10px] text-zinc-500 font-bold mb-2 uppercase tracking-wider">Amount ({currency})</label>
@@ -774,7 +818,7 @@ function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
                 <span className="font-semibold text-white">{currency} {numAmount.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-zinc-400">
-                <span>Fee (15%)</span>
+                <span>Fee (20%)</span>
                 <span className="font-semibold text-red-400">-{currency} {fee.toLocaleString()}</span>
               </div>
               <div className="flex justify-between border-t border-white/10 pt-2 mt-2">
@@ -786,8 +830,12 @@ function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
 
           {msg && <div className="text-red-400 text-xs bg-red-500/10 p-3 rounded-lg border border-red-500/20">{msg}</div>}
 
-          <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-4 rounded-xl mt-4 disabled:opacity-50">
-            {loading ? 'Submitting...' : 'Confirm Withdrawal'}
+          <button
+            type="submit"
+            disabled={loading || !withinHours}
+            className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-4 rounded-xl mt-4 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {loading ? 'Submitting...' : withinHours ? 'Confirm Withdrawal' : 'Withdrawals Closed'}
           </button>
         </form>
       </div>
