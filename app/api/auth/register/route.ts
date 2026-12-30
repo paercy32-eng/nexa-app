@@ -5,8 +5,7 @@ import { convertFromUGX } from '@/lib/currency';
 
 function generateReferralCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  // 👈 UPDATED TO SPIRO-
-  let code = 'SPIRO-'; 
+  let code = 'SPIRO-';
   for (let i = 0; i < 5; i++) {
     code += chars.charAt(Math.floor(Math.random() * chars.length));
   }
@@ -51,11 +50,11 @@ export async function POST(req: NextRequest) {
     const newCode = generateReferralCode();
     const defaultName = 'User ' + cleanPhone.slice(-4);
 
-    // 🚨 THE CONVERSION LOGIC — Welcome Bonus = 3000 UGX
+    // Welcome Bonus = 5000 UGX
     const userCurrency = currency || 'UGX';
-    const localWelcomeBonus = convertFromUGX(3000, userCurrency);
-    
-    console.log(`🚨 CONVERTING: 3000 UGX to ${userCurrency} = ${localWelcomeBonus}`);
+    const localWelcomeBonus = convertFromUGX(5000, userCurrency);
+
+    console.log(`CONVERTING: 5000 UGX to ${userCurrency} = ${localWelcomeBonus}`);
 
     const { data: newUser, error: insertErr } = await supabaseAdmin
       .from('users')
@@ -63,7 +62,7 @@ export async function POST(req: NextRequest) {
         name: defaultName,
         phone: cleanPhone,
         password_hash: passwordHash,
-        balance: localWelcomeBonus, 
+        balance: localWelcomeBonus,
         referral_code: newCode,
         referred_by: referredBy,
         country: country || 'UG',
