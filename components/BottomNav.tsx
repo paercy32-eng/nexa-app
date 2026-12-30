@@ -1,14 +1,22 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 export default function BottomNav() {
   const pathname = usePathname();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   if (pathname === '/login' || pathname === '/register' || pathname.startsWith('/admin')) {
     return null;
   }
+  if (!mounted) return null;
 
   const navItems = [
     {
@@ -67,9 +75,13 @@ export default function BottomNav() {
     },
   ];
 
-  return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 bg-[#0a0705]/95 backdrop-blur-lg border-t border-amber-400/20 pb-safe">
-      <div className="flex items-center justify-around h-16 max-w-md mx-auto px-2">
+  const nav = (
+    <nav
+      aria-label="Bottom navigation"
+      className="fixed inset-x-0 bottom-0 z-[9999] w-full border-t border-amber-400/20 bg-[#0a0705]/95 backdrop-blur-lg"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+    >
+      <div className="mx-auto flex h-16 w-full max-w-md items-center justify-around overflow-hidden px-2 select-none">
         {navItems.map((item) => {
           const isActive = pathname === item.path;
 
@@ -77,7 +89,8 @@ export default function BottomNav() {
             <Link
               key={item.name}
               href={item.path}
-              className={`flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors ${
+              draggable={false}
+              className={`flex h-full w-full flex-col items-center justify-center space-y-1 transition-colors ${
                 isActive ? 'text-amber-400' : 'text-zinc-500 hover:text-amber-300'
               }`}
             >
@@ -85,15 +98,19 @@ export default function BottomNav() {
                 {item.icon}
               </div>
 
-              <span className={`text-[9px] font-bold tracking-wider uppercase ${
-                isActive ? 'text-amber-400' : 'text-zinc-500'
-              }`}>
+              <span
+                className={`text-[9px] font-bold tracking-wider uppercase ${
+                  isActive ? 'text-amber-400' : 'text-zinc-500'
+                }`}
+              >
                 {item.name}
               </span>
             </Link>
           );
         })}
       </div>
-    </div>
+    </nav>
   );
+
+  return createPortal(nav, document.body);
 }
