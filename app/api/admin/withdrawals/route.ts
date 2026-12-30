@@ -4,17 +4,18 @@ export const fetchCache = 'force-no-store';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { verifyAdminSession } from '@/lib/auth';
+import { verifyAdminSession, ADMIN_SESSION_COOKIE } from '@/lib/auth';
 import { cookies } from 'next/headers';
 import { pesajet } from '@/lib/pesajet';
+
+const WITHDRAW_FEE_RATE = 0.20;
 
 export async function GET(req: NextRequest) {
   try {
     const cookieStore = cookies();
-    const token = cookieStore.get('nexa_admin_session')?.value;
+    const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
     if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // 👈 ADMIN-ONLY VERIFICATION
     const session = await verifyAdminSession(token);
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
@@ -58,10 +59,9 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const cookieStore = cookies();
-    const token = cookieStore.get('nexa_admin_session')?.value;
+    const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
     if (!token) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // 👈 ADMIN-ONLY VERIFICATION
     const session = await verifyAdminSession(token);
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
@@ -84,9 +84,18 @@ export async function POST(req: NextRequest) {
 
     const userCountry = wd.users?.country || 'UG';
 
+    // Determine full amount debited from user and the net payout amount
+    const meta = wd.meta || {};
+    const requestedAmount =
+      meta.requested_amount !== undefined ? Number(meta.requested_amount) : Number(wd.amount);
+    const payoutAmount =
+      meta.net_amount !== undefined
+        ? Number(meta.net_amount)
+        : meta.requested_amount !== undefined
+        ? Number(wd.amount) // new record: wd.amount is already net
+        : Math.round(requestedAmount * (1 - WITHDRAW_FEE_RATE)); // legacy record fallback
+
     if (action === 'approve') {
-      // 👈 15% fee (User gets 85%)
-      const userNet = Math.round(Number(wd.amount) * 0.85);
       const reference = crypto.randomUUID();
 
       try {
@@ -96,23 +105,32 @@ export async function POST(req: NextRequest) {
 
         await pesajet.payments.create({
           type: 'DISBURSEMENT',
-          amount: userNet,
+          amount: payoutAmount,
           currency: wd.currency,
           phoneNumber: formattedPhone,
           provider: provider as 'mtn' | 'airtel',
           reference: reference,
-          description: `GAZ Uganda Withdrawal for ${wd.recipient_name}`,
+          description: `NUVITA Withdrawal for ${wd.recipient_name}`,
         });
 
         await supabaseAdmin
           .from('withdrawals')
           .update({
             status: 'processing',
-            meta: { ...(wd.meta || {}), payout_reference: reference },
+            meta: {
+              ...meta,
+              payout_reference: reference,
+              payout_amount: payoutAmount,
+              requested_amount: requestedAmount,
+            },
           })
           .eq('id', withdrawalId);
 
-        return NextResponse.json({ success: true, status: 'processing' });
+        return NextResponse.json({
+          success: true,
+          status: 'processing',
+          payout_amount: payoutAmount,
+        });
       } catch (apiError: any) {
         console.error('Payout error:', apiError);
 
@@ -121,6 +139,7 @@ export async function POST(req: NextRequest) {
           .update({ status: 'failed' })
           .eq('id', withdrawalId);
 
+        // Refund FULL requested amount (what was deducted from user)
         const { data: user } = await supabaseAdmin
           .from('users')
           .select('balance')
@@ -129,7 +148,7 @@ export async function POST(req: NextRequest) {
 
         await supabaseAdmin
           .from('users')
-          .update({ balance: Number(user?.balance ?? 0) + Number(wd.amount) })
+          .update({ balance: Number(user?.balance ?? 0) + requestedAmount })
           .eq('id', wd.user_id);
 
         await supabaseAdmin
@@ -150,6 +169,7 @@ export async function POST(req: NextRequest) {
         .update({ status: 'rejected' })
         .eq('id', withdrawalId);
 
+      // Refund FULL requested amount
       const { data: user } = await supabaseAdmin
         .from('users')
         .select('balance')
@@ -158,7 +178,7 @@ export async function POST(req: NextRequest) {
 
       await supabaseAdmin
         .from('users')
-        .update({ balance: Number(user?.balance ?? 0) + Number(wd.amount) })
+        .update({ balance: Number(user?.balance ?? 0) + requestedAmount })
         .eq('id', wd.user_id);
 
       await supabaseAdmin
