@@ -14,6 +14,14 @@ type Product = {
   is_active: boolean;
 };
 
+function authHeaders(extra?: Record<string, string>): Record<string, string> {
+  const token = typeof window !== 'undefined' ? localStorage.getItem('admin_token') : null;
+  return {
+    ...(extra || {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
 export default function AdminProductsPage() {
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
@@ -26,7 +34,11 @@ export default function AdminProductsPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch('/api/admin/products?t=' + Date.now(), { cache: 'no-store' });
+      const res = await fetch('/api/admin/products?t=' + Date.now(), {
+        cache: 'no-store',
+        credentials: 'include',
+        headers: authHeaders(),
+      });
       if (res.status === 401) {
         router.replace('/admin/login');
         return;
@@ -48,14 +60,16 @@ export default function AdminProductsPage() {
 
   useEffect(() => {
     loadProducts();
-  }, [router]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function toggleStatus(id: string, currentStatus: boolean) {
     setProcessingId(id);
     try {
       const res = await fetch('/api/admin/products', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ productId: id, action: 'toggle_status' }),
       });
 
@@ -64,7 +78,11 @@ export default function AdminProductsPage() {
           prev.map((p) => (p.id === id ? { ...p, is_active: !currentStatus } : p))
         );
       } else {
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          router.replace('/admin/login');
+          return;
+        }
         alert(data.error || 'Failed to toggle status');
       }
     } catch {
@@ -207,13 +225,15 @@ function EditProductModal({
       const fd = new FormData();
       fd.append('file', file);
 
-      // Do NOT set Content-Type header
+      // Do NOT set Content-Type header manually — browser sets multipart boundary
       const res = await fetch('/api/admin/upload', {
         method: 'POST',
+        credentials: 'include',
+        headers: authHeaders(),
         body: fd,
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Upload failed');
 
       setImageUrl(data.url);
@@ -232,7 +252,8 @@ function EditProductModal({
     try {
       const res = await fetch('/api/admin/products', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
           action: 'update_details',
           productId: product.id,
@@ -244,7 +265,7 @@ function EditProductModal({
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Failed to save');
 
       setMsg('✓ Saved successfully');
