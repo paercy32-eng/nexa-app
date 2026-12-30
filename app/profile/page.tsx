@@ -282,7 +282,7 @@ export default function ProfilePage() {
           </div>
           <div className="min-w-0">
             <div className="text-[11px] font-black uppercase tracking-wider text-white">Service</div>
-            <div className="text-[9px] text-zinc-500 font-bold truncate">@roo000089ol</div>
+            <div className="text-[9px] text-zinc-500 font-bold truncate">Customer Support Inbox</div>
           </div>
         </a>
 
