@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { comparePassword, signSession } from '@/lib/auth';
+import { comparePassword, signSession, ADMIN_SESSION_COOKIE } from '@/lib/auth';
 
 export async function POST(req: NextRequest) {
   try {
@@ -23,25 +23,18 @@ export async function POST(req: NextRequest) {
     }
 
     if (!admin) {
-      const { count, error: countErr } = await supabaseAdmin
-        .from('admins')
-        .select('id', { count: 'exact', head: true });
-
-      return NextResponse.json(
-        { error: `Invalid username or password (no row found; visible admins=${count ?? 'error:' + countErr?.message})` },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: 'Invalid username or password' }, { status: 401 });
     }
 
     const isValid = await comparePassword(password, admin.password_hash);
     if (!isValid) {
-      return NextResponse.json({ error: 'Invalid username or password (hash mismatch)' }, { status: 401 });
+      return NextResponse.json({ error: 'Invalid username or password' }, { status: 401 });
     }
 
     const token = await signSession({ userId: admin.id, phone: 'admin' });
-    const res = NextResponse.json({ success: true });
+    const res = NextResponse.json({ success: true, token });
 
-    res.cookies.set('nexa_admin_session', token, {
+    res.cookies.set(ADMIN_SESSION_COOKIE, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
