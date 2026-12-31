@@ -4,6 +4,9 @@ import { pesajet } from '@/lib/pesajet';
 
 export const dynamic = 'force-dynamic';
 
+type ReferralUserRow = { id: string; referred_by: string | null };
+type ReferralBalanceRow = { id: string; balance: number | null };
+
 async function distributeReferralCommissions(
   depositorId: string,
   depositorName: string,
@@ -11,7 +14,6 @@ async function distributeReferralCommissions(
   depositId: string,
   reference: string
 ) {
-  // Referral commission only given once (on first successful deposit)
   const { count: existingRefs } = await supabaseAdmin
     .from('referrals')
     .select('id', { count: 'exact', head: true })
@@ -20,7 +22,7 @@ async function distributeReferralCommissions(
   if (existingRefs && existingRefs > 0) return;
 
   const levels = [
-    { level: 1, rate: 0.20 },
+    { level: 1, rate: 0.2 },
     { level: 2, rate: 0.03 },
     { level: 3, rate: 0.02 },
   ];
@@ -28,25 +30,29 @@ async function distributeReferralCommissions(
   let currentUserId: string | null = depositorId;
 
   for (const lvl of levels) {
-    if (!currentUserId) break;
+    const uid: string | null = currentUserId;
+    if (!uid) break;
 
-    const { data: currentUser } = await supabaseAdmin
+    const { data } = await supabaseAdmin
       .from('users')
       .select('id, referred_by')
-      .eq('id', currentUserId)
+      .eq('id', uid)
       .maybeSingle();
 
-    const uplineId = currentUser?.referred_by;
+    const currentUser = data as ReferralUserRow | null;
+    const uplineId = currentUser?.referred_by ?? null;
     if (!uplineId) break;
 
     const commission = Math.round(depositAmount * lvl.rate);
 
     if (commission > 0) {
-      const { data: upline } = await supabaseAdmin
+      const { data: uplineData } = await supabaseAdmin
         .from('users')
         .select('id, balance')
         .eq('id', uplineId)
         .maybeSingle();
+
+      const upline = uplineData as ReferralBalanceRow | null;
 
       if (upline) {
         await supabaseAdmin
