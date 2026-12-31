@@ -9,7 +9,7 @@ import { verifyAdminSession } from '@/lib/auth';
 
 function generateCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let result = 'SPIRO-';
+  let result = 'NUVITA-';
   for (let i = 0; i < 5; i++) {
     result += chars.charAt(Math.floor(Math.random() * chars.length));
   }
