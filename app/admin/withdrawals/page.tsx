@@ -36,6 +36,7 @@ export default function AdminWithdrawalsPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>('pending');
   const [processingId, setProcessingId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   async function loadWithdrawals() {
     setLoading(true);
@@ -61,28 +62,44 @@ export default function AdminWithdrawalsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter]);
 
-  async function handleAction(id: string, action: 'approve' | 'reject') {
+  async function copyPhone(id: string, phone: string) {
+    try {
+      await navigator.clipboard.writeText(phone);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 1500);
+    } catch {}
+  }
+
+  async function handleAction(wd: Withdrawal, action: 'approve' | 'reject') {
+    const meta = wd.meta || {};
+    const requested =
+      meta.requested_amount !== undefined ? Number(meta.requested_amount) : Number(wd.amount);
+    const net =
+      meta.net_amount !== undefined
+        ? Number(meta.net_amount)
+        : meta.requested_amount !== undefined
+        ? Number(wd.amount)
+        : Math.round(requested * 0.8);
+
     const confirmMsg =
       action === 'approve'
-        ? 'Are you sure you want to approve this payout? The money will be sent immediately.'
-        : 'Are you sure you want to reject this request? The user will be refunded.';
+        ? `Confirm you have MANUALLY sent ${wd.currency} ${net.toLocaleString()} to ${wd.recipient_name} (${wd.recipient_phone}).\n\nThe withdrawal will be marked Completed.`
+        : `Reject this withdrawal and refund ${wd.currency} ${requested.toLocaleString()} to the user's balance?`;
 
     if (!window.confirm(confirmMsg)) return;
 
-    setProcessingId(id);
+    setProcessingId(wd.id);
     try {
       const res = await fetch('/api/admin/withdrawals', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ withdrawalId: id, action }),
+        body: JSON.stringify({ withdrawalId: wd.id, action }),
       });
-
       const data = await res.json();
-
       if (!res.ok) {
         alert(data.error || 'Action failed');
       } else {
-        alert(`Withdrawal ${action === 'approve' ? 'Approved' : 'Rejected'} successfully.`);
+        alert(`Withdrawal ${action === 'approve' ? 'marked Completed' : 'rejected & refunded'}.`);
         loadWithdrawals();
       }
     } catch {
@@ -101,22 +118,25 @@ export default function AdminWithdrawalsPage() {
           <h1 className="text-xl font-bold text-white">Withdrawals</h1>
         </div>
 
-        {/* Filter Tabs */}
         <div className="flex bg-slate-900/50 p-1 rounded-xl">
           {(['pending', 'completed', 'all'] as Filter[]).map((f) => (
             <button
               key={f}
               onClick={() => setFilter(f)}
               className={`flex-1 py-2 text-xs font-bold capitalize rounded-lg transition ${
-                filter === f
-                  ? 'bg-slate-700 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                filter === f ? 'bg-slate-700 text-white shadow-sm' : 'text-slate-400 hover:text-white'
               }`}
             >
               {f}
             </button>
           ))}
         </div>
+      </div>
+
+      {/* Manual notice */}
+      <div className="mx-4 mt-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 text-[11px] text-amber-200 leading-relaxed">
+        <b>Manual payouts:</b> Send the mobile money yourself, then tap <b>Approve</b> to mark
+        the withdrawal Completed. Tap <b>Reject</b> to refund the user.
       </div>
 
       {/* List */}
@@ -129,89 +149,88 @@ export default function AdminWithdrawalsPage() {
           </div>
         ) : (
           withdrawals.map((wd) => {
-            // New records store net amount in wd.amount + details in meta.
-            // Legacy records don't have meta → fall back to 20% fee on wd.amount.
+            const meta = wd.meta || {};
             const requested =
-              wd.meta?.requested_amount !== undefined
-                ? Number(wd.meta.requested_amount)
+              meta.requested_amount !== undefined
+                ? Number(meta.requested_amount)
                 : Number(wd.amount);
-
             const fee =
-              wd.meta?.fee_amount !== undefined
-                ? Number(wd.meta.fee_amount)
-                : Math.round(requested * 0.20);
-
+              meta.fee_amount !== undefined
+                ? Number(meta.fee_amount)
+                : Math.round(requested * 0.2);
             const net =
-              wd.meta?.net_amount !== undefined
-                ? Number(wd.meta.net_amount)
-                : wd.meta?.requested_amount !== undefined
-                ? Number(wd.amount)                 // new record: wd.amount IS the net
-                : Math.round(requested * 0.80);     // legacy record fallback
-
-            const feePercent = wd.meta?.fee_percent ?? 20;
+              meta.net_amount !== undefined
+                ? Number(meta.net_amount)
+                : meta.requested_amount !== undefined
+                ? Number(wd.amount)
+                : Math.round(requested * 0.8);
+            const feePercent = meta.fee_percent ?? 20;
             const isPending = wd.status === 'pending';
 
             return (
               <div key={wd.id} className="bg-slate-800 border border-slate-700 rounded-2xl p-4">
-                {/* User Info & Payout Details */}
-                <div className="flex justify-between items-start mb-4 pb-3 border-b border-slate-700">
-                  <div className="space-y-3 flex-1 pr-2">
-                    {/* Account User */}
-                    <div>
-                      <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider mb-0.5">
-                        Account User
-                      </div>
-                      <h3 className="text-white font-bold text-sm">
-                        {wd.user?.name || 'Unknown'}
-                      </h3>
-                      <p className="text-slate-400 text-xs">{wd.user?.phone}</p>
-                    </div>
 
-                    {/* Payout Destination */}
-                    <div>
-                      <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider mb-0.5">
-                        Payout To
-                      </div>
-                      <h3 className="text-emerald-400 font-bold text-sm">
+                {/* Payout destination — the important bit for manual sending */}
+                <div className="bg-black/40 border border-emerald-500/30 rounded-2xl p-3 mb-3">
+                  <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider mb-1">
+                    Send Money To
+                  </div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-emerald-400 font-black text-sm truncate">
                         {wd.recipient_name}
-                      </h3>
-                      <p className="text-slate-400 text-xs">{wd.recipient_phone}</p>
+                      </div>
+                      <div className="text-white font-bold text-base tracking-wider">
+                        {wd.recipient_phone}
+                      </div>
                     </div>
+                    <button
+                      onClick={() => copyPhone(wd.id, wd.recipient_phone)}
+                      className="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[10px] font-black uppercase"
+                    >
+                      {copiedId === wd.id ? 'Copied ✓' : 'Copy'}
+                    </button>
+                  </div>
 
+                  <div className="mt-3 pt-3 border-t border-white/10 flex items-baseline justify-between">
+                    <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
+                      Send Exactly
+                    </div>
+                    <div className="text-2xl font-black text-amber-400">
+                      {wd.currency} {net.toLocaleString()}
+                    </div>
+                  </div>
+                </div>
+
+                {/* User + amounts */}
+                <div className="flex justify-between items-start mb-3 pb-3 border-b border-slate-700">
+                  <div className="space-y-1.5 text-xs">
+                    <div>
+                      <div className="text-[9px] text-slate-500 font-bold uppercase">Account User</div>
+                      <div className="text-white font-bold">{wd.user?.name || 'Unknown'}</div>
+                      <div className="text-slate-400">{wd.user?.phone}</div>
+                    </div>
                     <div className="flex items-center gap-2 pt-1">
                       <span className="text-[9px] bg-slate-700 text-slate-300 px-2 py-0.5 rounded uppercase border border-slate-600">
                         {wd.user?.country || 'N/A'}
                       </span>
-                      <span
-                        className={`text-[9px] px-2 py-0.5 rounded uppercase border ${
-                          wd.gateway === 'pesajet'
-                            ? 'bg-emerald-900/30 text-emerald-400 border-emerald-700/50'
-                            : 'bg-blue-900/30 text-blue-400 border-blue-700/50'
-                        }`}
-                      >
-                        {wd.gateway}
-                      </span>
-                      {wd.meta?.reference && (
+                      {meta.reference && (
                         <span className="text-[9px] bg-slate-900/60 text-slate-400 px-2 py-0.5 rounded border border-slate-700">
-                          {wd.meta.reference}
+                          {meta.reference}
                         </span>
                       )}
                     </div>
                   </div>
 
-                  {/* Amount Breakdown */}
                   <div className="text-right shrink-0">
                     <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider mb-0.5">
                       Requested
                     </div>
-                    <div className="text-white font-bold text-base">
+                    <div className="text-white font-bold text-sm">
                       {wd.currency} {requested.toLocaleString()}
                     </div>
                     <div className="text-[10px] text-red-400 mt-1">
                       Fee ({feePercent}%): {wd.currency} {fee.toLocaleString()}
-                    </div>
-                    <div className="text-[11px] text-emerald-400 font-bold mt-0.5 bg-emerald-400/10 px-1.5 py-0.5 rounded">
-                      Net Payout: {wd.currency} {net.toLocaleString()}
                     </div>
                   </div>
                 </div>
@@ -220,21 +239,21 @@ export default function AdminWithdrawalsPage() {
                 {isPending ? (
                   <div className="grid grid-cols-2 gap-2">
                     <button
-                      onClick={() => handleAction(wd.id, 'reject')}
+                      onClick={() => handleAction(wd, 'reject')}
                       disabled={processingId === wd.id}
                       className="bg-red-500/20 text-red-400 font-bold py-2.5 rounded-xl text-xs active:scale-95 transition disabled:opacity-50"
                     >
                       Reject
                     </button>
                     <button
-                      onClick={() => handleAction(wd.id, 'approve')}
+                      onClick={() => handleAction(wd, 'approve')}
                       disabled={processingId === wd.id}
                       className="bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs active:scale-95 transition disabled:opacity-50 flex justify-center items-center gap-2"
                     >
                       {processingId === wd.id ? (
                         <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                       ) : (
-                        'Approve'
+                        'Approve (Mark Sent)'
                       )}
                     </button>
                   </div>
