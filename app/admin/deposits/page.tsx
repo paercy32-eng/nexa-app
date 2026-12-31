@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
 type Deposit = {
   id: string;
@@ -12,32 +13,28 @@ type Deposit = {
   status: string;
   reference: string;
   created_at: string;
-  user?: {
+  phone_used?: string | null;
+  user: {
     name: string;
     phone: string;
     country: string;
   } | null;
 };
 
-type Filter = 'all' | 'pending' | 'completed' | 'failed';
+type Filter = 'pending' | 'completed' | 'all';
 
 export default function AdminDepositsPage() {
   const router = useRouter();
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<Filter>('pending');
   const [processingId, setProcessingId] = useState<string | null>(null);
 
-  async function loadDeposits(selectedFilter: Filter) {
+  async function loadDeposits() {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/deposits?status=${selectedFilter}&t=${Date.now()}`, {
-        cache: 'no-store',
-      });
-      if (res.status === 401) {
-        router.replace('/admin/login');
-        return;
-      }
+      const res = await fetch(`/api/admin/deposits?status=${filter}&t=${Date.now()}`, { cache: 'no-store' });
+      if (res.status === 401) { router.replace('/admin/login'); return; }
       const data = await res.json();
       setDeposits(data.deposits ?? []);
     } catch (err) {
@@ -48,171 +45,135 @@ export default function AdminDepositsPage() {
   }
 
   useEffect(() => {
-    loadDeposits(filter);
+    loadDeposits();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter]);
 
-  async function handleAction(depositId: string, action: 'approve' | 'reject') {
-    if (processingId) return;
-    setProcessingId(depositId);
+  async function handleAction(id: string, action: 'approve' | 'reject') {
+    const confirmMsg = action === 'approve'
+      ? 'Approve this deposit and credit the user?'
+      : 'Reject this deposit?';
+    if (!window.confirm(confirmMsg)) return;
 
+    setProcessingId(id);
     try {
       const res = await fetch('/api/admin/deposits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ depositId, action }),
+        body: JSON.stringify({ depositId: id, action }),
       });
-
       const data = await res.json();
-
-      if (!res.ok) {
-        alert(data.error || 'Action failed');
-      } else {
-        await loadDeposits(filter);
+      if (!res.ok) alert(data.error || 'Action failed');
+      else {
+        alert(`Deposit ${action === 'approve' ? 'approved' : 'rejected'} successfully.`);
+        loadDeposits();
       }
-    } catch (err) {
-      alert('Network error. Please try again.');
+    } catch {
+      alert('Something went wrong');
     } finally {
       setProcessingId(null);
     }
   }
 
   return (
-    <main className="min-h-screen bg-[#0B1120] text-white p-4 pb-20">
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-6 pt-2">
-        <button
-          onClick={() => router.push('/admin')}
-          className="text-zinc-400 hover:text-white text-xl transition"
-        >
-          ←
-        </button>
-        <h1 className="text-2xl font-bold tracking-tight">Deposits</h1>
+    <main className="min-h-screen bg-slate-900 pb-24">
+      <div className="bg-slate-800 border-b border-slate-700 p-4 sticky top-0 z-10">
+        <div className="flex items-center gap-3 mb-4">
+          <Link href="/admin" className="text-slate-400 text-xl">←</Link>
+          <h1 className="text-xl font-bold text-white">Deposits</h1>
+        </div>
+        <div className="flex bg-slate-900/50 p-1 rounded-xl">
+          {(['pending', 'completed', 'all'] as Filter[]).map((f) => (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`flex-1 py-2 text-xs font-bold capitalize rounded-lg transition ${
+                filter === f ? 'bg-slate-700 text-white' : 'text-slate-400'
+              }`}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex bg-[#161F33] p-1.5 rounded-2xl border border-white/5 mb-6">
-        {([
-          { k: 'all', label: 'All' },
-          { k: 'pending', label: 'Pending' },
-          { k: 'completed', label: 'Completed' },
-          { k: 'failed', label: 'Failed' },
-        ] as const).map((tab) => (
-          <button
-            key={tab.k}
-            onClick={() => setFilter(tab.k)}
-            className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition ${
-              filter === tab.k
-                ? 'bg-[#26334D] text-white shadow'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Deposits List */}
-      {loading ? (
-        <div className="flex justify-center py-20">
-          <div className="w-8 h-8 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" />
-        </div>
-      ) : deposits.length === 0 ? (
-        <div className="text-center py-20 text-zinc-500 text-sm">
-          No deposits found.
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {deposits.map((d) => {
-            const isCompleted = d.status === 'completed';
-            const isFailed = d.status === 'failed';
+      <div className="p-4 space-y-3">
+        {loading ? (
+          <div className="text-center text-slate-400 py-10">Loading...</div>
+        ) : deposits.length === 0 ? (
+          <div className="text-center text-slate-500 py-10 bg-slate-800 rounded-2xl border border-slate-700">
+            No {filter} deposits found.
+          </div>
+        ) : (
+          deposits.map((d) => {
+            const isMtn = d.gateway === 'mtn_manual';
             const isPending = d.status === 'pending';
-            const isPesajet = d.gateway?.toLowerCase().includes('pesajet');
-
             return (
-              <div
-                key={d.id}
-                className="bg-[#131C2E] border border-white/10 rounded-2xl p-4 shadow-lg"
-              >
-                {/* Top Row */}
-                <div className="flex justify-between items-start mb-3">
-                  <div>
-                    <div className="font-bold text-white text-base">
-                      {d.user?.name || 'Unknown User'}
+              <div key={d.id} className="bg-slate-800 border border-slate-700 rounded-2xl p-4">
+                <div className="flex justify-between items-start mb-3 pb-3 border-b border-slate-700">
+                  <div className="space-y-1.5">
+                    <div>
+                      <div className="text-[9px] text-slate-500 font-bold uppercase">User</div>
+                      <div className="text-white font-bold text-sm">{d.user?.name || 'Unknown'}</div>
+                      <div className="text-slate-400 text-xs">{d.user?.phone}</div>
                     </div>
-                    <div className="text-zinc-400 text-xs mt-0.5">
-                      {d.user?.phone || 'No phone'}
+                    {isMtn && (
+                      <div>
+                        <div className="text-[9px] text-slate-500 font-bold uppercase">Phone Used</div>
+                        <div className="text-emerald-400 text-xs font-bold">{d.phone_used || '—'}</div>
+                      </div>
+                    )}
+                    <div className="flex items-center gap-2 pt-1">
+                      <span className={`text-[9px] px-2 py-0.5 rounded uppercase border ${
+                        isMtn ? 'bg-yellow-900/30 text-yellow-400 border-yellow-700/50' : 'bg-red-900/30 text-red-400 border-red-700/50'
+                      }`}>
+                        {isMtn ? 'MTN Manual' : 'Airtel Auto'}
+                      </span>
                     </div>
                   </div>
+
                   <div className="text-right">
-                    <div className="text-emerald-400 font-black text-lg">
-                      {d.currency || 'UGX'} {Number(d.amount).toLocaleString()}
-                    </div>
-                    <div
-                      className={`text-[10px] font-bold uppercase tracking-wider mt-0.5 ${
-                        isCompleted
-                          ? 'text-emerald-400'
-                          : isFailed
-                          ? 'text-red-400'
-                          : 'text-amber-400'
-                      }`}
-                    >
-                      {d.status}
-                    </div>
+                    <div className="text-white font-bold text-base">{d.currency} {Number(d.amount).toLocaleString()}</div>
+                    {isMtn && (
+                      <div className="mt-2 bg-black/40 border border-amber-500/30 rounded-lg px-2 py-1">
+                        <div className="text-[8px] text-slate-400 font-bold uppercase">Transaction ID</div>
+                        <div className="text-[11px] text-amber-300 font-black break-all">{d.reference}</div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                {/* Badges Row */}
-                <div className="flex items-center gap-2 mb-4">
-                  <span className="px-2.5 py-0.5 rounded-md bg-[#1E293B] border border-white/10 text-zinc-300 text-[10px] font-bold uppercase">
-                    {d.user?.country || 'UG'}
-                  </span>
-                  <span
-                    className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
-                      isPesajet
-                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                        : 'bg-blue-500/10 border-blue-500/30 text-blue-400'
-                    }`}
-                  >
-                    {d.gateway || 'MANUAL'}
-                  </span>
-                </div>
-
-                <div className="h-px bg-white/5 mb-3" />
-
-                {/* Bottom Row */}
-                <div className="flex justify-between items-center text-xs">
-                  <div className="bg-[#0B1120] border border-white/5 px-3 py-1.5 rounded-lg text-zinc-300 font-mono text-[11px]">
-                    Ref: {d.reference || '—'}
-                  </div>
-                  <div className="text-zinc-500 text-[11px]">
-                    {new Date(d.created_at).toLocaleString()}
-                  </div>
-                </div>
-
-                {/* Approve / Reject Buttons for Pending */}
-                {isPending && (
-                  <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-white/5">
-                    <button
-                      onClick={() => handleAction(d.id, 'approve')}
-                      disabled={processingId === d.id}
-                      className="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-wider transition disabled:opacity-50"
-                    >
-                      {processingId === d.id ? 'Processing...' : 'Approve'}
-                    </button>
+                {isPending ? (
+                  <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={() => handleAction(d.id, 'reject')}
                       disabled={processingId === d.id}
-                      className="bg-red-600/20 hover:bg-red-600/30 border border-red-500/30 text-red-400 font-bold py-2.5 rounded-xl text-xs uppercase tracking-wider transition disabled:opacity-50"
+                      className="bg-red-500/20 text-red-400 font-bold py-2.5 rounded-xl text-xs"
                     >
                       Reject
                     </button>
+                    <button
+                      onClick={() => handleAction(d.id, 'approve')}
+                      disabled={processingId === d.id}
+                      className="bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs flex justify-center items-center gap-2"
+                    >
+                      {processingId === d.id ? <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : 'Approve'}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="text-center">
+                    <span className={`text-xs font-bold uppercase ${
+                      d.status === 'completed' ? 'text-emerald-500' : 'text-red-500'
+                    }`}>
+                      {d.status}
+                    </span>
                   </div>
                 )}
               </div>
             );
-          })}
-        </div>
-      )}
+          })
+        )}
+      </div>
     </main>
   );
 }
