@@ -17,6 +17,33 @@ type Rental = {
   status: string;
 };
 
+function getNextPayout(lastCreditAt: string | null | undefined, startAt: string): Date {
+  const base = new Date(lastCreditAt || startAt).getTime();
+  return new Date(base + 24 * 60 * 60 * 1000);
+}
+
+function formatNextPayout(d: Date): string {
+  const now = new Date();
+  const isToday = d.toDateString() === now.toDateString();
+  const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const isTomorrow = d.toDateString() === tomorrow.toDateString();
+
+  const time = d.toLocaleTimeString(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  if (isToday) return `Today · ${time}`;
+  if (isTomorrow) return `Tomorrow · ${time}`;
+
+  return d.toLocaleString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export default function MyChocoPage() {
   const router = useRouter();
   const [rentals, setRentals] = useState<Rental[]>([]);
@@ -105,7 +132,7 @@ export default function MyChocoPage() {
                 </span>
               </div>
               <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-wider">
-                Payouts at 00:00
+                24h auto payout
               </span>
             </div>
 
@@ -190,6 +217,9 @@ export default function MyChocoPage() {
             );
             const isActive = r.status === 'active';
 
+            const nextPayout = getNextPayout(r.last_credit_at, r.start_at);
+            const nextPayoutText = formatNextPayout(nextPayout);
+
             // Circular progress ring math
             const radius = 34;
             const circumference = 2 * Math.PI * radius;
@@ -218,7 +248,7 @@ export default function MyChocoPage() {
 
                 <div className="relative z-10 pl-5 pr-4 pt-4 pb-5">
 
-                  {/* Top row: Pack title + status ribbon */}
+                  {/* Top row */}
                   <div className="flex items-start justify-between gap-3 mb-4">
                     <div className="min-w-0">
                       <div className="text-[8px] font-black uppercase tracking-[0.22em] text-amber-400/90 mb-1">
@@ -251,8 +281,6 @@ export default function MyChocoPage() {
 
                   {/* Bento metrics + circular ring */}
                   <div className="grid grid-cols-2 gap-3 mb-4">
-
-                    {/* Left column: Daily Yield + Total Earned */}
                     <div className="flex flex-col gap-2.5">
                       <div className="bg-black/50 border border-amber-400/20 rounded-2xl p-3">
                         <div className="text-[8px] text-zinc-400 font-bold uppercase tracking-widest mb-1">
@@ -262,7 +290,7 @@ export default function MyChocoPage() {
                           UGX {Number(r.daily_profit || 0).toLocaleString()}
                         </div>
                         <div className="text-[8px] text-zinc-500 font-bold mt-1 uppercase tracking-wider">
-                          Credited every midnight
+                          Every 24 hours
                         </div>
                       </div>
 
@@ -276,7 +304,6 @@ export default function MyChocoPage() {
                       </div>
                     </div>
 
-                    {/* Right column: Circular progress ring */}
                     <div className="bg-black/50 border border-amber-400/20 rounded-2xl p-3 flex flex-col items-center justify-center">
                       <div className="relative w-[88px] h-[88px] flex items-center justify-center">
                         <svg className="w-full h-full -rotate-90" viewBox="0 0 88 88">
@@ -336,7 +363,7 @@ export default function MyChocoPage() {
                           Next Payout
                         </div>
                         <div className="text-[11px] font-black text-amber-300 leading-none mt-0.5">
-                          00:00 (Midnight)
+                          {isActive ? nextPayoutText : 'Completed'}
                         </div>
                       </div>
                     </div>
