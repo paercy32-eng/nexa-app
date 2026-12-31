@@ -6,9 +6,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { verifyAdminSession, ADMIN_SESSION_COOKIE } from '@/lib/auth';
 import { cookies } from 'next/headers';
-import { pesajet } from '@/lib/pesajet';
 
-const WITHDRAW_FEE_RATE = 0.20;
+const WITHDRAW_FEE_RATE = 0.2;
 
 export async function GET(req: NextRequest) {
   try {
@@ -26,7 +25,6 @@ export async function GET(req: NextRequest) {
     if (status !== 'all') query = query.eq('status', status);
 
     const { data, error } = await query.order('created_at', { ascending: false });
-
     if (error) return NextResponse.json({ error: 'Failed to load' }, { status: 500 });
 
     const userIds = Array.from(new Set((data ?? []).map((w) => w.user_id)));
@@ -65,7 +63,7 @@ export async function POST(req: NextRequest) {
     const session = await verifyAdminSession(token);
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { withdrawalId, action } = await req.json();
+    const { withdrawalId, action, note } = await req.json();
 
     if (!withdrawalId || !['approve', 'reject'].includes(action)) {
       return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
@@ -73,7 +71,7 @@ export async function POST(req: NextRequest) {
 
     const { data: wd } = await supabaseAdmin
       .from('withdrawals')
-      .select('*, users(country)')
+      .select('*')
       .eq('id', withdrawalId)
       .maybeSingle();
 
@@ -82,9 +80,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: `Already ${wd.status}` }, { status: 400 });
     }
 
-    const userCountry = wd.users?.country || 'UG';
-
-    // Determine full amount debited from user and the net payout amount
     const meta = wd.meta || {};
     const requestedAmount =
       meta.requested_amount !== undefined ? Number(meta.requested_amount) : Number(wd.amount);
@@ -92,84 +87,52 @@ export async function POST(req: NextRequest) {
       meta.net_amount !== undefined
         ? Number(meta.net_amount)
         : meta.requested_amount !== undefined
-        ? Number(wd.amount) // new record: wd.amount is already net
-        : Math.round(requestedAmount * (1 - WITHDRAW_FEE_RATE)); // legacy record fallback
+        ? Number(wd.amount)
+        : Math.round(requestedAmount * (1 - WITHDRAW_FEE_RATE));
 
+    // APPROVE — admin confirms they've manually sent the payout
     if (action === 'approve') {
-      const reference = crypto.randomUUID();
+      await supabaseAdmin
+        .from('withdrawals')
+        .update({
+          status: 'completed',
+          meta: {
+            ...meta,
+            payout_amount: payoutAmount,
+            requested_amount: requestedAmount,
+            manual_payout: true,
+            manual_note: note || null,
+            paid_at: new Date().toISOString(),
+          },
+        })
+        .eq('id', withdrawalId);
 
-      try {
-        const formattedPhone = pesajet.utils.formatPhoneNumber(wd.recipient_phone);
-        let provider = pesajet.utils.detectProvider(wd.recipient_phone);
-        if (!provider) provider = 'mtn';
+      await supabaseAdmin
+        .from('transactions')
+        .update({ status: 'completed' })
+        .eq('meta->>withdrawal_id', withdrawalId);
 
-        await pesajet.payments.create({
-          type: 'DISBURSEMENT',
-          amount: payoutAmount,
-          currency: wd.currency,
-          phoneNumber: formattedPhone,
-          provider: provider as 'mtn' | 'airtel',
-          reference: reference,
-          description: `NUVITA Withdrawal for ${wd.recipient_name}`,
-        });
-
-        await supabaseAdmin
-          .from('withdrawals')
-          .update({
-            status: 'processing',
-            meta: {
-              ...meta,
-              payout_reference: reference,
-              payout_amount: payoutAmount,
-              requested_amount: requestedAmount,
-            },
-          })
-          .eq('id', withdrawalId);
-
-        return NextResponse.json({
-          success: true,
-          status: 'processing',
-          payout_amount: payoutAmount,
-        });
-      } catch (apiError: any) {
-        console.error('Payout error:', apiError);
-
-        await supabaseAdmin
-          .from('withdrawals')
-          .update({ status: 'failed' })
-          .eq('id', withdrawalId);
-
-        // Refund FULL requested amount (what was deducted from user)
-        const { data: user } = await supabaseAdmin
-          .from('users')
-          .select('balance')
-          .eq('id', wd.user_id)
-          .maybeSingle();
-
-        await supabaseAdmin
-          .from('users')
-          .update({ balance: Number(user?.balance ?? 0) + requestedAmount })
-          .eq('id', wd.user_id);
-
-        await supabaseAdmin
-          .from('transactions')
-          .update({ status: 'failed', type: 'withdrawal_failed' })
-          .eq('meta->>withdrawal_id', withdrawalId);
-
-        return NextResponse.json(
-          { error: apiError.message || 'Payout failed. User refunded.' },
-          { status: 400 }
-        );
-      }
+      return NextResponse.json({
+        success: true,
+        status: 'completed',
+        payout_amount: payoutAmount,
+      });
     }
 
+    // REJECT — refund the FULL requested amount back to user's balance
     if (action === 'reject') {
       await supabaseAdmin
         .from('withdrawals')
-        .update({ status: 'rejected' })
+        .update({
+          status: 'rejected',
+          meta: {
+            ...meta,
+            rejected_reason: note || null,
+            rejected_at: new Date().toISOString(),
+          },
+        })
         .eq('id', withdrawalId);
 
-      // Refund FULL requested amount
       const { data: user } = await supabaseAdmin
         .from('users')
         .select('balance')
