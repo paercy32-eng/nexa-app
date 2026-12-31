@@ -4,6 +4,84 @@ import { pesajet } from '@/lib/pesajet';
 
 export const dynamic = 'force-dynamic';
 
+async function distributeReferralCommissions(
+  depositorId: string,
+  depositorName: string,
+  depositAmount: number,
+  depositId: string,
+  reference: string
+) {
+  // Referral commission only given once (on first successful deposit)
+  const { count: existingRefs } = await supabaseAdmin
+    .from('referrals')
+    .select('id', { count: 'exact', head: true })
+    .eq('referee_id', depositorId);
+
+  if (existingRefs && existingRefs > 0) return;
+
+  const levels = [
+    { level: 1, rate: 0.20 },
+    { level: 2, rate: 0.03 },
+    { level: 3, rate: 0.02 },
+  ];
+
+  let currentUserId: string | null = depositorId;
+
+  for (const lvl of levels) {
+    if (!currentUserId) break;
+
+    const { data: currentUser } = await supabaseAdmin
+      .from('users')
+      .select('id, referred_by')
+      .eq('id', currentUserId)
+      .maybeSingle();
+
+    const uplineId = currentUser?.referred_by;
+    if (!uplineId) break;
+
+    const commission = Math.round(depositAmount * lvl.rate);
+
+    if (commission > 0) {
+      const { data: upline } = await supabaseAdmin
+        .from('users')
+        .select('id, balance')
+        .eq('id', uplineId)
+        .maybeSingle();
+
+      if (upline) {
+        await supabaseAdmin
+          .from('users')
+          .update({ balance: Number(upline.balance || 0) + commission })
+          .eq('id', upline.id);
+
+        await supabaseAdmin.from('transactions').insert({
+          user_id: upline.id,
+          amount: commission,
+          type: 'referral_commission',
+          status: 'completed',
+          meta: {
+            referee_id: depositorId,
+            referee_name: depositorName,
+            level: lvl.level,
+            deposit_id: depositId,
+            reference,
+            rate_percent: lvl.rate * 100,
+          },
+        });
+
+        await supabaseAdmin.from('referrals').insert({
+          referrer_id: upline.id,
+          referee_id: depositorId,
+          level: lvl.level,
+          commission_earned: commission,
+        });
+      }
+    }
+
+    currentUserId = uplineId;
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const signature = req.headers.get('x-webhook-signature') || '';
@@ -23,8 +101,6 @@ export async function POST(req: NextRequest) {
     }
 
     const { event, status, reference } = body;
-
-    // 👈 LOG FULL WEBHOOK BODY TO SEE MTN FAILURE REASON
     console.log('🔔 PesaJet webhook FULL BODY:', JSON.stringify(body));
 
     const isSuccess =
@@ -44,7 +120,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ received: true });
     }
 
-    // Deposits
     const { data: deposit } = await supabaseAdmin
       .from('deposits')
       .select('id, user_id, status, amount')
@@ -57,7 +132,7 @@ export async function POST(req: NextRequest) {
 
         const { data: user } = await supabaseAdmin
           .from('users')
-          .select('balance, total_deposited')
+          .select('id, name, balance, total_deposited')
           .eq('id', deposit.user_id)
           .single();
 
@@ -69,6 +144,14 @@ export async function POST(req: NextRequest) {
             .from('users')
             .update({ balance: newBalance, total_deposited: newTotal })
             .eq('id', deposit.user_id);
+
+          await distributeReferralCommissions(
+            user.id,
+            user.name || 'User',
+            Number(deposit.amount),
+            deposit.id,
+            reference
+          );
         }
 
         await supabaseAdmin
