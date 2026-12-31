@@ -385,14 +385,14 @@ export default function ProfilePage() {
       {showBindAccount && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 overflow-y-auto" onClick={() => setShowBindAccount(false)}>
           <div className="w-full max-w-sm bg-[#161210] border border-amber-400/30 rounded-2xl p-4 my-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-start mb-4">
+            <div className="flex justify-between items-start mb-3">
               <div>
-                <div className="text-lg font-black text-white">Bind Wallet</div>
+                <div className="text-base font-black text-white">Bind Wallet</div>
                 <div className="text-[9px] text-zinc-500 font-bold mt-0.5 uppercase tracking-wider">Secure your payouts</div>
               </div>
               <button onClick={() => setShowBindAccount(false)} className="text-zinc-500 text-xl leading-none">×</button>
             </div>
-            <form onSubmit={handleBindAccount} className="space-y-3">
+            <form onSubmit={handleBindAccount} className="space-y-2.5">
               <div>
                 <label className="block text-[9px] text-zinc-500 font-bold mb-1 uppercase tracking-wider">Mobile Money Number</label>
                 <input type="tel" value={bindPhone} onChange={(e) => setBindPhone(e.target.value)} placeholder="0700123456" className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-amber-400" required />
@@ -402,11 +402,11 @@ export default function ProfilePage() {
                 <input type="text" value={bindName} onChange={(e) => setBindName(e.target.value)} placeholder="As registered on mobile money" className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-amber-400" required />
               </div>
               {bindMsg && <div className="text-amber-300 bg-amber-400/10 border border-amber-400/20 rounded-xl px-3 py-2 text-xs">{bindMsg}</div>}
-              <button type="submit" className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-3 rounded-xl text-xs disabled:opacity-50" disabled={bindLoading}>
+              <button type="submit" className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-2.5 rounded-xl text-xs disabled:opacity-50" disabled={bindLoading}>
                 {bindLoading ? 'Saving…' : 'Bind Account'}
               </button>
             </form>
-            <button onClick={() => setShowBindAccount(false)} className="w-full mt-2 border border-white/10 text-zinc-400 font-bold py-3 rounded-xl text-xs bg-transparent">Cancel</button>
+            <button onClick={() => setShowBindAccount(false)} className="w-full mt-2 border border-white/10 text-zinc-400 font-bold py-2.5 rounded-xl text-xs bg-transparent">Cancel</button>
           </div>
         </div>
       )}
@@ -456,16 +456,16 @@ function GiftCodeModal({ onClose, onSuccess }: { onClose: () => void, onSuccess:
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85" onClick={onClose}>
       <div className="w-full max-w-xs bg-[#161210] border border-amber-400/30 rounded-2xl p-4" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-between items-start mb-4">
-          <div className="text-lg font-black text-white flex items-center gap-2"><span className="text-amber-400">🎁</span> Gift Code</div>
+        <div className="flex justify-between items-start mb-3">
+          <div className="text-base font-black text-white flex items-center gap-2"><span className="text-amber-400">🎁</span> Gift Code</div>
           <button onClick={onClose} className="text-zinc-500 text-xl leading-none">×</button>
         </div>
-        <form onSubmit={submit} className="space-y-3">
-          <input type="text" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Enter gift code" className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-center text-white font-bold tracking-widest text-base uppercase" required />
+        <form onSubmit={submit} className="space-y-2.5">
+          <input type="text" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Enter gift code" className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-center text-white font-bold tracking-widest text-sm uppercase" required />
           {msg && (
             <div className={`text-[10px] p-2 rounded-lg border text-center font-bold ${msg.ok ? 'bg-amber-400/10 border-amber-400/20 text-amber-400' : 'bg-red-500/10 border-red-500/20 text-red-400'}`}>{msg.text}</div>
           )}
-          <button type="submit" disabled={loading || !!msg?.ok} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-3 rounded-xl text-xs disabled:opacity-50">
+          <button type="submit" disabled={loading || !!msg?.ok} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-2.5 rounded-xl text-xs disabled:opacity-50">
             {loading ? 'Checking...' : 'Redeem Code'}
           </button>
         </form>
@@ -474,7 +474,7 @@ function GiftCodeModal({ onClose, onSuccess }: { onClose: () => void, onSuccess:
   );
 }
 
-// DEPOSIT MODAL — Airtel automatic / MTN manual *165*3#
+// DEPOSIT MODAL — compact Airtel / MTN selector
 function RechargeModal({ currency, onClose, onSuccess }: any) {
   const minDeposit = convertFromUGX(15000, currency);
 
@@ -484,11 +484,9 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState('');
 
-  // Airtel
   const [sent, setSent] = useState(false);
   const [pollCount, setPollCount] = useState(0);
 
-  // MTN
   const [mtnStep, setMtnStep] = useState<1 | 2 | 3>(1);
   const [txIdInput, setTxIdInput] = useState('');
   const [copiedMerchant, setCopiedMerchant] = useState(false);
@@ -585,60 +583,46 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 overflow-y-auto" onClick={onClose}>
-      <div className="w-full max-w-sm bg-[#161210] border border-amber-400/30 rounded-2xl p-4 my-auto pb-5" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-xs bg-[#161210] border border-amber-400/30 rounded-2xl p-3.5 my-auto" onClick={(e) => e.stopPropagation()}>
 
         <div className="flex justify-between items-center mb-3">
-          <div className="text-lg font-black text-white">
-            {network === null ? 'Deposit Funds' : network === 'airtel' ? 'Airtel Money' : 'MTN MoMo Deposit'}
+          <div className="text-base font-black text-white">
+            {network === null ? 'Deposit' : network === 'airtel' ? 'Deposit · Airtel' : 'Deposit · MTN'}
           </div>
           <button onClick={onClose} className="text-zinc-500 hover:text-white text-xl leading-none">×</button>
         </div>
 
-        {/* NETWORK CHOICE */}
+        {/* NETWORK CHOICE — compact, only Airtel / MTN */}
         {network === null && (
-          <div className="space-y-3">
-            <p className="text-[10px] text-zinc-400">
+          <div className="space-y-2.5">
+            <div className="text-[10px] text-zinc-400">
               Minimum deposit: <span className="text-amber-400 font-bold">{currency} {minDeposit.toLocaleString()}</span>
-            </p>
+            </div>
 
-            <button
-              onClick={() => { setNetwork('airtel'); setMsg(''); }}
-              className="w-full bg-[#0c0906] border border-amber-400/25 hover:border-amber-400/60 rounded-2xl p-3.5 flex items-center justify-between transition"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 font-black text-xs">
-                  AIRTEL
-                </div>
-                <div className="text-left">
-                  <div className="text-sm font-black text-white">Airtel Money</div>
-                  <div className="text-[10px] text-zinc-400">Automatic PIN prompt · Instant credit</div>
-                </div>
-              </div>
-              <span className="text-amber-400 text-lg">→</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => { setNetwork('airtel'); setMsg(''); }}
+                className="bg-[#0c0906] border border-amber-400/25 hover:border-amber-400/60 rounded-xl py-3 flex items-center justify-center gap-2 active:scale-[0.98] transition"
+              >
+                <span className="w-6 h-6 rounded-lg bg-red-500/20 border border-red-500/30 text-red-400 text-[10px] font-black flex items-center justify-center">A</span>
+                <span className="text-xs font-black text-white uppercase tracking-wider">Airtel</span>
+              </button>
 
-            <button
-              onClick={() => { setNetwork('mtn'); setMtnStep(1); setMsg(''); }}
-              className="w-full bg-[#0c0906] border border-amber-400/25 hover:border-amber-400/60 rounded-2xl p-3.5 flex items-center justify-between transition"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-yellow-400 font-black text-xs">
-                  MTN
-                </div>
-                <div className="text-left">
-                  <div className="text-sm font-black text-white">MTN MoMo</div>
-                  <div className="text-[10px] text-zinc-400">Dial *165*3# · Admin approval 5–10 mins</div>
-                </div>
-              </div>
-              <span className="text-amber-400 text-lg">→</span>
-            </button>
+              <button
+                onClick={() => { setNetwork('mtn'); setMtnStep(1); setMsg(''); }}
+                className="bg-[#0c0906] border border-amber-400/25 hover:border-amber-400/60 rounded-xl py-3 flex items-center justify-center gap-2 active:scale-[0.98] transition"
+              >
+                <span className="w-6 h-6 rounded-lg bg-yellow-500/20 border border-yellow-500/30 text-yellow-400 text-[10px] font-black flex items-center justify-center">M</span>
+                <span className="text-xs font-black text-white uppercase tracking-wider">MTN</span>
+              </button>
+            </div>
           </div>
         )}
 
         {/* AIRTEL FLOW */}
         {network === 'airtel' && !sent && (
-          <form onSubmit={submitAirtel} className="space-y-3">
-            <button type="button" onClick={() => setNetwork(null)} className="text-[10px] text-zinc-400 underline">← Change method</button>
+          <form onSubmit={submitAirtel} className="space-y-2.5">
+            <button type="button" onClick={() => setNetwork(null)} className="text-[10px] text-zinc-400 underline">← Back</button>
 
             <div>
               <label className="block text-[9px] text-zinc-500 font-bold mb-1 uppercase tracking-wider">Amount ({currency})</label>
@@ -646,55 +630,49 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
               <div className="text-[9px] text-zinc-500 mt-1">Minimum deposit: {currency} {minDeposit.toLocaleString()}</div>
             </div>
 
-            <div className="bg-[#0a0705] border border-amber-400/30 rounded-xl p-3 text-[10px]">
-              <div className="font-bold text-amber-400 uppercase tracking-wider">Airtel Money Deposit</div>
-              <div className="text-zinc-300 mt-0.5">A PIN prompt will be sent automatically to your Airtel number.</div>
-            </div>
-
             <div>
-              <label className="block text-[9px] text-zinc-500 font-bold mb-1 uppercase tracking-wider">Airtel Phone Number</label>
+              <label className="block text-[9px] text-zinc-500 font-bold mb-1 uppercase tracking-wider">Phone Number</label>
               <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g., 0700123456" className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm" required />
             </div>
 
             {msg && <div className="text-red-400 text-[10px] bg-red-500/10 p-2 rounded-lg border border-red-500/20">{msg}</div>}
 
-            <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-3 rounded-xl text-xs disabled:opacity-50">
+            <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-2.5 rounded-xl text-xs disabled:opacity-50">
               {loading ? 'Sending Request...' : 'Deposit Now'}
             </button>
           </form>
         )}
 
         {network === 'airtel' && sent && (
-          <div className="text-center py-5">
-            <div className="w-12 h-12 bg-amber-400/20 rounded-full flex items-center justify-center mx-auto mb-3">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-amber-400">
+          <div className="text-center py-4">
+            <div className="w-11 h-11 bg-amber-400/20 rounded-full flex items-center justify-center mx-auto mb-2.5">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-amber-400">
                 <rect x="5" y="2" width="14" height="20" rx="2" /><line x1="12" y1="18" x2="12.01" y2="18" />
               </svg>
             </div>
-            <div className="text-base font-bold text-white mb-1">Check your phone</div>
-            <div className="text-xs text-zinc-400 mb-3">Enter your Airtel PIN to complete the deposit.</div>
+            <div className="text-sm font-bold text-white mb-1">Check your phone</div>
+            <div className="text-[11px] text-zinc-400 mb-2">Enter your Airtel PIN to complete the deposit.</div>
             <div className="text-[10px] text-amber-400 font-bold animate-pulse">Verifying payment... ({120 - pollCount * 3}s)</div>
           </div>
         )}
 
         {/* MTN FLOW */}
         {network === 'mtn' && mtnStep === 1 && (
-          <form onSubmit={goMtnStep2} className="space-y-3">
-            <button type="button" onClick={() => setNetwork(null)} className="text-[10px] text-zinc-400 underline">← Change method</button>
+          <form onSubmit={goMtnStep2} className="space-y-2.5">
+            <button type="button" onClick={() => setNetwork(null)} className="text-[10px] text-zinc-400 underline">← Back</button>
 
-            <div className="bg-[#0c0906] border border-amber-400/30 rounded-2xl p-3.5 space-y-2 text-xs">
-              <div className="text-[10px] font-black text-amber-400 uppercase tracking-wider">How to pay via MTN</div>
+            <div className="bg-[#0c0906] border border-amber-400/25 rounded-xl p-2.5 space-y-1.5 text-[11px]">
               <div className="text-zinc-200 font-bold">1. Dial <span className="text-amber-400">*165*3#</span></div>
-              <div className="flex items-center justify-between bg-black/50 border border-white/10 rounded-xl px-3 py-2">
+              <div className="flex items-center justify-between bg-black/50 border border-white/10 rounded-lg px-2.5 py-1.5">
                 <div>
-                  <div className="text-[8px] text-zinc-500 uppercase font-bold">Merchant Code</div>
-                  <div className="text-base font-black text-white tracking-wider">44867602</div>
+                  <div className="text-[8px] text-zinc-500 uppercase font-bold">Merchant</div>
+                  <div className="text-sm font-black text-white tracking-wider">44867602</div>
                 </div>
-                <button type="button" onClick={copyMerchant} className="px-3 py-1.5 rounded-lg bg-amber-400 text-black text-[10px] font-black uppercase">
+                <button type="button" onClick={copyMerchant} className="px-2.5 py-1 rounded-md bg-amber-400 text-black text-[9px] font-black uppercase">
                   {copiedMerchant ? 'Copied ✓' : 'Copy'}
                 </button>
               </div>
-              <div className="text-zinc-300">2. Enter amount &amp; pay. Name: <span className="text-white font-bold">Nabirye Flavia</span></div>
+              <div className="text-zinc-300">2. Pay. Name: <span className="text-white font-bold">Nabirye Flavia</span></div>
             </div>
 
             <div>
@@ -704,38 +682,37 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
             </div>
 
             <div>
-              <label className="block text-[9px] text-zinc-500 font-bold mb-1 uppercase tracking-wider">Phone Number Used While Paying</label>
+              <label className="block text-[9px] text-zinc-500 font-bold mb-1 uppercase tracking-wider">Phone Number Used</label>
               <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g., 0770123456" className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-white text-sm" required />
             </div>
 
             {msg && <div className="text-red-400 text-[10px] bg-red-500/10 p-2 rounded-lg border border-red-500/20">{msg}</div>}
 
-            <button type="submit" className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-3 rounded-xl text-xs">
+            <button type="submit" className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-2.5 rounded-xl text-xs">
               Next: Enter Transaction ID →
             </button>
           </form>
         )}
 
         {network === 'mtn' && mtnStep === 2 && (
-          <form onSubmit={submitMtn} className="space-y-3">
-            <div className="bg-amber-400/10 border border-amber-400/25 rounded-xl p-3 text-[10px] text-amber-200">
-              <div className="font-black uppercase tracking-wider text-amber-400 mb-1">Note down</div>
-              Approval will be done by admin in <b>5–10 minutes</b>. Enter the Transaction ID from your MTN confirmation SMS.
+          <form onSubmit={submitMtn} className="space-y-2.5">
+            <div className="bg-amber-400/10 border border-amber-400/25 rounded-xl p-2.5 text-[10px] text-amber-200">
+              Approval will be done by admin in <b>5–10 minutes</b>. Enter the Transaction ID from your MTN SMS.
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-[10px]">
-              <div className="bg-black/40 border border-white/10 rounded-xl p-2.5">
+              <div className="bg-black/40 border border-white/10 rounded-xl p-2">
                 <div className="text-zinc-500 font-bold uppercase">Amount</div>
                 <div className="text-amber-400 font-black">{currency} {Number(amount).toLocaleString()}</div>
               </div>
-              <div className="bg-black/40 border border-white/10 rounded-xl p-2.5">
-                <div className="text-zinc-500 font-bold uppercase">Phone Used</div>
+              <div className="bg-black/40 border border-white/10 rounded-xl p-2">
+                <div className="text-zinc-500 font-bold uppercase">Phone</div>
                 <div className="text-white font-bold truncate">{phone}</div>
               </div>
             </div>
 
             <div>
-              <label className="block text-[9px] text-zinc-500 font-bold mb-1 uppercase tracking-wider">MTN Transaction ID</label>
+              <label className="block text-[9px] text-zinc-500 font-bold mb-1 uppercase tracking-wider">Transaction ID</label>
               <input
                 type="text"
                 value={txIdInput}
@@ -749,22 +726,22 @@ function RechargeModal({ currency, onClose, onSuccess }: any) {
             {msg && <div className="text-red-400 text-[10px] bg-red-500/10 p-2 rounded-lg border border-red-500/20">{msg}</div>}
 
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setMtnStep(1)} className="border border-white/10 text-zinc-300 font-bold py-3 rounded-xl text-xs">Back</button>
-              <button type="submit" disabled={loading || !txIdInput.trim()} className="bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-3 rounded-xl text-xs disabled:opacity-40">
-                {loading ? 'Submitting...' : 'Submit Deposit'}
+              <button type="button" onClick={() => setMtnStep(1)} className="border border-white/10 text-zinc-300 font-bold py-2.5 rounded-xl text-xs">Back</button>
+              <button type="submit" disabled={loading || !txIdInput.trim()} className="bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-2.5 rounded-xl text-xs disabled:opacity-40">
+                {loading ? 'Submitting...' : 'Submit'}
               </button>
             </div>
           </form>
         )}
 
         {network === 'mtn' && mtnStep === 3 && (
-          <div className="text-center py-5 space-y-2">
-            <div className="w-12 h-12 bg-amber-400/20 rounded-full flex items-center justify-center mx-auto text-amber-400 text-2xl">✓</div>
-            <div className="text-base font-black text-white">Deposit Submitted!</div>
-            <div className="text-[10px] text-zinc-400">Transaction ID</div>
-            <div className="text-xs font-black text-amber-300 break-all bg-black/50 border border-amber-400/25 rounded-xl px-3 py-2">{submittedRef}</div>
-            <p className="text-[11px] text-zinc-400">Approval will be done by admin in <b>5–10 minutes</b>. Your balance will be credited once approved.</p>
-            <button onClick={onClose} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-3 rounded-xl text-xs mt-2">Done</button>
+          <div className="text-center py-4 space-y-1.5">
+            <div className="w-11 h-11 bg-amber-400/20 rounded-full flex items-center justify-center mx-auto text-amber-400 text-xl">✓</div>
+            <div className="text-sm font-black text-white">Deposit Submitted!</div>
+            <div className="text-[9px] text-zinc-400">Transaction ID</div>
+            <div className="text-[11px] font-black text-amber-300 break-all bg-black/50 border border-amber-400/25 rounded-xl px-3 py-2">{submittedRef}</div>
+            <p className="text-[10px] text-zinc-400">Approval in <b>5–10 minutes</b>. Balance credits once approved.</p>
+            <button onClick={onClose} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-2.5 rounded-xl text-xs mt-1">Done</button>
           </div>
         )}
 
@@ -809,21 +786,21 @@ function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 overflow-y-auto" onClick={onClose}>
-      <div className="w-full max-w-sm bg-[#161210] border border-amber-400/30 rounded-2xl p-4 my-auto pb-5" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-between items-center mb-4">
+      <div className="w-full max-w-xs bg-[#161210] border border-amber-400/30 rounded-2xl p-3.5 my-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-center mb-3">
           <div>
-            <div className="text-lg font-black text-white">Withdraw</div>
+            <div className="text-base font-black text-white">Withdraw</div>
             <div className="text-[9px] text-zinc-500 font-bold mt-0.5 uppercase tracking-wider">Available: {currency} {Number(balance).toLocaleString()}</div>
           </div>
           <button onClick={onClose} className="text-zinc-500 text-xl leading-none">×</button>
         </div>
-        <form onSubmit={submit} className="space-y-3">
-          <div className="bg-amber-400/10 border border-amber-400/20 rounded-xl p-2.5 text-[9px] text-amber-300 text-center font-medium">
-            Automated Payout · Available 9:00 AM – 5:00 PM (EAT)
+        <form onSubmit={submit} className="space-y-2.5">
+          <div className="bg-amber-400/10 border border-amber-400/20 rounded-xl p-2 text-[9px] text-amber-300 text-center font-medium">
+            Available 9:00 AM – 5:00 PM (EAT)
           </div>
           {!withinHours && (
-            <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-2.5 text-[10px] text-red-300 text-center font-bold">
-              Withdrawals are closed right now. Please come back between 9:00 AM and 5:00 PM (EAT).
+            <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-2 text-[10px] text-red-300 text-center font-bold">
+              Withdrawals are closed right now.
             </div>
           )}
           <div>
@@ -832,14 +809,14 @@ function WithdrawModal({ balance, currency, onClose, onSuccess }: any) {
             <div className="text-[9px] text-zinc-500 mt-1">Minimum withdraw: {currency} {minWithdraw.toLocaleString()}</div>
           </div>
           {numAmount > 0 && (
-            <div className="bg-black/40 border border-white/5 rounded-xl p-2.5 text-[10px] space-y-1.5">
+            <div className="bg-black/40 border border-white/5 rounded-xl p-2 text-[10px] space-y-1">
               <div className="flex justify-between text-zinc-400"><span>Request Amount</span><span className="font-semibold text-white">{currency} {numAmount.toLocaleString()}</span></div>
               <div className="flex justify-between text-zinc-400"><span>Fee (20%)</span><span className="font-semibold text-red-400">-{currency} {fee.toLocaleString()}</span></div>
-              <div className="flex justify-between border-t border-white/10 pt-1.5 mt-1.5"><span className="text-white font-bold">You Receive</span><span className="font-black text-amber-400">{currency} {net.toLocaleString()}</span></div>
+              <div className="flex justify-between border-t border-white/10 pt-1 mt-1"><span className="text-white font-bold">You Receive</span><span className="font-black text-amber-400">{currency} {net.toLocaleString()}</span></div>
             </div>
           )}
           {msg && <div className="text-red-400 text-[10px] bg-red-500/10 p-2 rounded-lg border border-red-500/20">{msg}</div>}
-          <button type="submit" disabled={loading || !withinHours} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-3 rounded-xl text-xs disabled:opacity-40">
+          <button type="submit" disabled={loading || !withinHours} className="w-full bg-gradient-to-r from-amber-400 to-amber-500 text-black font-bold py-2.5 rounded-xl text-xs disabled:opacity-40">
             {loading ? 'Submitting...' : withinHours ? 'Confirm Withdrawal' : 'Withdrawals Closed'}
           </button>
         </form>
